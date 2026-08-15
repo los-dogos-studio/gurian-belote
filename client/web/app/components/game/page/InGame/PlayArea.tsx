@@ -5,9 +5,9 @@ import {
 	type InProgressHandState,
 } from '@gurian-belote/lib'
 import { useGameState } from '../../GameContext'
-import Trick, { CardPosition } from './Trick'
+import { mapTrickToPositions } from '../../player-utils'
+import Trick from './Trick'
 import TableTrumpQuery from './TableTrumpQuery'
-import { getNextPlayerId, PlayerId } from '@gurian-belote/lib'
 
 const PlayArea = () => {
 	const { gameState } = useGameState()
@@ -37,37 +37,13 @@ const PlayArea = () => {
 		case HandStage.HandInProgress: {
 			const inProgressHand = gameState.gameState
 				.hand as InProgressHandState
-			const trick = inProgressHand.trick
-
-			const leftPlayerId: PlayerId = getNextPlayerId(gameState.playerId)
-			const topPlayerId: PlayerId = getNextPlayerId(leftPlayerId)
-			const rightPlayerId: PlayerId = getNextPlayerId(topPlayerId)
-
-			let startingPosition = undefined
-			switch (trick.startingPlayer) {
-				case leftPlayerId:
-					startingPosition = CardPosition.Left
-					break
-				case topPlayerId:
-					startingPosition = CardPosition.Top
-					break
-				case rightPlayerId:
-					startingPosition = CardPosition.Right
-					break
-				case gameState.playerId:
-					startingPosition = CardPosition.Bottom
-					break
-				default:
-					startingPosition = undefined
-			}
 
 			return (
 				<Trick
-					bottom={trick.playedCards.get(gameState.playerId)}
-					left={trick.playedCards.get(leftPlayerId)}
-					top={trick.playedCards.get(topPlayerId)}
-					right={trick.playedCards.get(rightPlayerId)}
-					startingPosition={startingPosition}
+					{...mapTrickToPositions(
+						inProgressHand.trick,
+						gameState.playerId
+					)}
 				/>
 			)
 		}
