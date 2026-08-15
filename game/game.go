@@ -140,12 +140,17 @@ func (gm *BeloteGame) GetScores() map[TeamId]int {
 	return gm.scores
 }
 
+func (gm *BeloteGame) GetHandNumber() int {
+	return gm.handNumber
+}
+
 func (gm *BeloteGame) setupHand() {
+	gm.handNumber++
 	gm.currentHand = NewHand(calculateHandStartingPlayer(gm.startingPlayer, gm.handNumber), NewRandomDealer())
 }
 
 func calculateHandStartingPlayer(startingPlayer PlayerId, handNumber int) PlayerId {
-	return Player1 + (startingPlayer-Player1+PlayerId(handNumber))%NUM_PLAYERS
+	return Player1 + (startingPlayer-Player1+PlayerId(handNumber-1))%NUM_PLAYERS
 }
 
 func (gm *BeloteGame) handleHandEnd() {
@@ -158,11 +163,6 @@ func (gm *BeloteGame) handleHandEnd() {
 		return
 	}
 
-	gm.refreshHand()
-}
-
-func (gm *BeloteGame) refreshHand() {
-	gm.handNumber++
 	gm.setupHand()
 }
 
