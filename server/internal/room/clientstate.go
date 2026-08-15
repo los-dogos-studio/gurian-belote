@@ -11,6 +11,7 @@ type GameState string
 type TrickDump struct {
 	PlayedCards    map[game.PlayerId]game.Card `json:"playedCards"`
 	StartingPlayer game.PlayerId               `json:"startingPlayer"`
+	Winner         *game.PlayerId              `json:"winner,omitempty"`
 }
 
 type HandDump interface {
@@ -83,6 +84,7 @@ type StateDump struct {
 	HandNumber int                      `json:"handNumber"`
 	GameState  game.GameState           `json:"gameState"`
 	Scores     map[game.TeamId]int      `json:"scores"`
+	LastTrick  *TrickDump               `json:"lastTrick,omitempty"`
 }
 
 type UserStateDump struct {
@@ -105,6 +107,7 @@ func (r *Room) DumpState() StateDump {
 		HandNumber: r.dumpHandNumber(),
 		GameState:  r.dumpGameState(),
 		Scores:     r.dumpScore(),
+		LastTrick:  r.dumpLastTrick(),
 	}
 }
 
@@ -206,6 +209,10 @@ func (r *Room) dumpScore() map[game.TeamId]int {
 	return scores
 }
 
+func (r *Room) dumpLastTrick() *TrickDump {
+	return dumpTrick(r.Game.GetLastTrick())
+}
+
 func (r *Room) dumpHandNumber() int {
 	return r.Game.GetHandNumber()
 }
@@ -293,8 +300,14 @@ func dumpTrick(trick *game.Trick) *TrickDump {
 		return nil
 	}
 
+	var winner *game.PlayerId
+	if result, err := trick.GetTrickResult(); err == nil {
+		winner = &result.WinnerPlayer
+	}
+
 	return &TrickDump{
 		PlayedCards:    trick.GetTableCards(),
 		StartingPlayer: trick.StartingPlayer,
+		Winner:         winner,
 	}
 }
