@@ -24,7 +24,8 @@ export const enumKeyMapToClassValue =
 		value.value.forEach((v: U, k: string) => {
 			const intKey = parseInt(k, 10)
 			if (!isNaN(intKey)) {
-				map.set(intKey as unknown as T, plainToInstance(type, v))
+				const item = v instanceof Map ? Object.fromEntries(v) : v
+				map.set(intKey as unknown as T, plainToInstance(type, item))
 			} else {
 				console.warn(`Invalid key: ${k}`)
 			}
@@ -41,7 +42,13 @@ export const enumKeyMapToClassArrayValue =
 			if (!isNaN(intKey)) {
 				map.set(
 					intKey as unknown as T,
-					v.map((item) => plainToInstance(type, item))
+					v.map((item) => {
+						const raw =
+							item instanceof Map
+								? Object.fromEntries(item)
+								: item
+						return plainToInstance(type, raw)
+					})
 				)
 			} else {
 				console.warn(`Invalid key: ${k}`)
