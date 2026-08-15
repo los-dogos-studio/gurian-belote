@@ -9,7 +9,6 @@ import (
 type Hand struct {
 	State          HandState
 	CurrentTrick   *Trick
-	PreviousTrick  *Trick
 	TrickNumber    int
 	StartingPlayer PlayerId
 	Totals         map[TeamId]int
@@ -44,7 +43,6 @@ func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
 	hand := &Hand{
 		State:                     TableTrumpSelection,
 		CurrentTrick:              nil,
-		PreviousTrick:             nil,
 		TrickNumber:               0,
 		StartingPlayer:            startingPlayer,
 		Totals:                    nil,
@@ -235,7 +233,6 @@ func (h *Hand) handleTrickResult(trickResult *TrickResult) {
 		return
 	}
 
-	h.PreviousTrick = h.CurrentTrick
 	h.TrickNumber++
 	h.CurrentTrick = NewTrick(trickResult.WinnerPlayer, h.Trump)
 }

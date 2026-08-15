@@ -19,14 +19,8 @@ export abstract class HandState {
 	@IsEnum(HandStage)
 	state: HandStage
 
-	@Type(() => Trick)
-	@IsOptional()
-	@ValidateNested()
-	previousTrick?: Trick
-
-	constructor(state: HandStage, previousTrick?: Trick) {
+	constructor(state: HandStage) {
 		this.state = state
-		this.previousTrick = previousTrick
 	}
 
 	abstract getCurrentTurn(): PlayerId

@@ -24,7 +24,6 @@ type TableTrumpSelectionHandDump struct {
 	TableTrumpCard  game.Card              `json:"tableTrumpCard"`
 	SelectionStatus map[game.PlayerId]bool `json:"selectionStatus"`
 	StartingPlayer  game.PlayerId          `json:"startingPlayer"`
-	PreviousTrick   *TrickDump             `json:"previousTrick,omitempty"`
 }
 
 func (d *TableTrumpSelectionHandDump) GetState() game.HandState {
@@ -40,7 +39,6 @@ type FreeTrumpSelectionHandDump struct {
 	TableTrumpCard  game.Card              `json:"tableTrumpCard"`
 	SelectionStatus map[game.PlayerId]bool `json:"selectionStatus"`
 	StartingPlayer  game.PlayerId          `json:"startingPlayer"`
-	PreviousTrick   *TrickDump             `json:"previousTrick,omitempty"`
 }
 
 func (d *FreeTrumpSelectionHandDump) GetState() game.HandState {
@@ -62,7 +60,6 @@ type InProgressHandDump struct {
 	Trump              game.Suit                           `json:"trump"`
 	Trick              TrickDump                           `json:"trick"`
 	TrickNumber        int                                 `json:"trickNumber"`
-	PreviousTrick      *TrickDump                          `json:"previousTrick,omitempty"`
 	Totals             map[game.TeamId]int                 `json:"totals"`
 	PlayerDeclarations map[game.PlayerId][]DeclarationDump `json:"playerDeclarations"`
 	DeclarationWinner  *game.TeamId                        `json:"declarationWinner,omitempty"`
@@ -223,7 +220,6 @@ func dumpTableTrumpSelectionHand(hand *game.Hand) *TableTrumpSelectionHandDump {
 		TableTrumpCard:  hand.TableTrumpCard,
 		SelectionStatus: hand.TableTrumpSelectionStatus,
 		StartingPlayer:  hand.StartingPlayer,
-		PreviousTrick:   dumpTrick(hand.PreviousTrick),
 	}
 }
 
@@ -233,7 +229,6 @@ func dumpFreeTrumpSelectionHand(hand *game.Hand) *FreeTrumpSelectionHandDump {
 		TableTrumpCard:  hand.TableTrumpCard,
 		SelectionStatus: hand.FreeTrumpSelectionStatus,
 		StartingPlayer:  hand.StartingPlayer,
-		PreviousTrick:   dumpTrick(hand.PreviousTrick),
 	}
 }
 
@@ -248,7 +243,6 @@ func dumpInProgressHand(hand *game.Hand) *InProgressHandDump {
 		Trump:              hand.GetTrump(),
 		Trick:              *dumpTrick(trick),
 		TrickNumber:        hand.TrickNumber,
-		PreviousTrick:      dumpTrick(hand.PreviousTrick),
 		Totals:             hand.Totals,
 		PlayerDeclarations: dumpPlayerDeclarations(hand.PlayerDeclarations),
 		DeclarationWinner:  hand.DeclarationWinner,
