@@ -1,6 +1,7 @@
 import { IsEnum, IsInt, IsOptional, ValidateNested } from 'class-validator'
 import { Type } from 'class-transformer'
 import { Card } from '../card'
+import 'reflect-metadata'
 
 export enum DeclarationType {
 	Tierce = 'Tierce',

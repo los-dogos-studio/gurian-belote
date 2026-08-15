@@ -1,4 +1,5 @@
 import { IsEnum } from 'class-validator'
+import 'reflect-metadata'
 
 export enum Suit {
 	Spades = 'Spades',
