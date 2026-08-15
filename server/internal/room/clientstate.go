@@ -60,6 +60,7 @@ type InProgressHandDump struct {
 	State              game.HandState                      `json:"state"`
 	Trump              game.Suit                           `json:"trump"`
 	Trick              TrickDump                           `json:"trick"`
+	TrickNumber        int                                 `json:"trickNumber"`
 	PreviousTrick      *TrickDump                          `json:"previousTrick,omitempty"`
 	Totals             map[game.TeamId]int                 `json:"totals"`
 	PlayerDeclarations map[game.PlayerId][]DeclarationDump `json:"playerDeclarations"`
@@ -75,12 +76,13 @@ func (d *InProgressHandDump) GetStartingPlayer() game.PlayerId {
 }
 
 type StateDump struct {
-	RoomId    string                   `json:"roomId"`
-	Players   map[game.PlayerId]string `json:"players"`
-	Teams     map[game.TeamId][]string `json:"teams"`
-	Hand      HandDump                 `json:"hand"`
-	GameState game.GameState           `json:"gameState"`
-	Scores    map[game.TeamId]int      `json:"scores"`
+	RoomId     string                   `json:"roomId"`
+	Players    map[game.PlayerId]string `json:"players"`
+	Teams      map[game.TeamId][]string `json:"teams"`
+	Hand       HandDump                 `json:"hand"`
+	HandNumber int                      `json:"handNumber"`
+	GameState  game.GameState           `json:"gameState"`
+	Scores     map[game.TeamId]int      `json:"scores"`
 }
 
 type UserStateDump struct {
@@ -96,12 +98,13 @@ var (
 
 func (r *Room) DumpState() StateDump {
 	return StateDump{
-		RoomId:    r.Id,
-		Players:   r.dumpPlayersMap(),
-		Teams:     r.dumpTeams(),
-		Hand:      r.dumpHand(),
-		GameState: r.dumpGameState(),
-		Scores:    r.dumpScore(),
+		RoomId:     r.Id,
+		Players:    r.dumpPlayersMap(),
+		Teams:      r.dumpTeams(),
+		Hand:       r.dumpHand(),
+		HandNumber: r.dumpHandNumber(),
+		GameState:  r.dumpGameState(),
+		Scores:     r.dumpScore(),
 	}
 }
 
@@ -203,6 +206,10 @@ func (r *Room) dumpScore() map[game.TeamId]int {
 	return scores
 }
 
+func (r *Room) dumpHandNumber() int {
+	return r.Game.GetHandNumber()
+}
+
 func dumpTableTrumpSelectionHand(hand *game.Hand) *TableTrumpSelectionHandDump {
 	return &TableTrumpSelectionHandDump{
 		State:           hand.GetState(),
@@ -233,6 +240,7 @@ func dumpInProgressHand(hand *game.Hand) *InProgressHandDump {
 		State:              hand.GetState(),
 		Trump:              hand.GetTrump(),
 		Trick:              *dumpTrick(trick),
+		TrickNumber:        hand.TrickNumber,
 		PreviousTrick:      dumpTrick(hand.PreviousTrick),
 		Totals:             hand.Totals,
 		PlayerDeclarations: dumpPlayerDeclarations(hand.PlayerDeclarations),
