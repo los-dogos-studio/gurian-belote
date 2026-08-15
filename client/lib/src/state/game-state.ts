@@ -18,6 +18,7 @@ import {
 	TableTrumpSelectionHandState,
 	type HandStateType,
 } from './hand'
+import { Trick } from './trick'
 
 export enum GameStage {
 	GameReady = 'Ready',
@@ -68,6 +69,11 @@ export class GameState {
 	@Transform(enumKeyMap)
 	scores: Map<TeamId, number>
 
+	@Type(() => Trick)
+	@ValidateNested()
+	@IsOptional()
+	lastTrick?: Trick
+
 	constructor(
 		roomId: string,
 		players: Map<PlayerId, string>,
@@ -75,7 +81,8 @@ export class GameState {
 		gameState: GameStage,
 		scores: Map<TeamId, number>,
 		handNumber: number,
-		hand?: HandStateType
+		hand?: HandStateType,
+		lastTrick?: Trick
 	) {
 		this.roomId = roomId
 		this.players = players
@@ -84,5 +91,6 @@ export class GameState {
 		this.handNumber = handNumber
 		this.gameState = gameState
 		this.scores = scores
+		this.lastTrick = lastTrick
 	}
 }
