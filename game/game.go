@@ -10,6 +10,7 @@ type BeloteGame struct {
 	targetScore    int
 
 	currentHand *Hand
+	lastTrick   *Trick
 	handNumber  int
 }
 
@@ -84,6 +85,7 @@ func NewBeloteGame() BeloteGame {
 		startingPlayer: Player1,
 		targetScore:    TARGET_SCORE,
 		currentHand:    nil,
+		lastTrick:      nil,
 		handNumber:     0,
 	}
 }
@@ -98,9 +100,13 @@ func (gm *BeloteGame) PlayCard(player PlayerId, card Card, skipDeclarations bool
 		return fmt.Errorf("game is not in progress")
 	}
 
-	err := gm.currentHand.PlayCard(player, card, skipDeclarations)
+	finishedTrick, err := gm.currentHand.PlayCard(player, card, skipDeclarations)
 	if err != nil {
 		return err
+	}
+
+	if finishedTrick != nil {
+		gm.lastTrick = finishedTrick
 	}
 
 	if gm.currentHand.State == HandFinished {
@@ -134,6 +140,10 @@ func (gm *BeloteGame) GetState() GameState {
 
 func (gm *BeloteGame) GetHand() *Hand {
 	return gm.currentHand
+}
+
+func (gm *BeloteGame) GetLastTrick() *Trick {
+	return gm.lastTrick
 }
 
 func (gm *BeloteGame) GetScores() map[TeamId]int {

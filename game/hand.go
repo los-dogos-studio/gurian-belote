@@ -79,15 +79,15 @@ func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
 	return hand
 }
 
-func (h *Hand) PlayCard(player PlayerId, card Card, skipDeclarations bool) error {
+func (h *Hand) PlayCard(player PlayerId, card Card, skipDeclarations bool) (*Trick, error) {
 	if h.State != HandInProgress {
-		return fmt.Errorf("hand is not in progress")
+		return nil, fmt.Errorf("hand is not in progress")
 	}
 
 	playerCards := slices.Collect(maps.Keys(h.PlayerCards[player]))
 
 	if err := h.CurrentTrick.PlayCard(player, card, h.PlayerCards[player]); err != nil {
-		return err
+		return nil, err
 	}
 
 	if !skipDeclarations {
@@ -108,14 +108,16 @@ func (h *Hand) PlayCard(player PlayerId, card Card, skipDeclarations bool) error
 			h.scorePreHandDeclarations()
 		}
 
-		trickResult, err := h.CurrentTrick.GetTrickResult()
+		finishedTrick := h.CurrentTrick
+		trickResult, err := finishedTrick.GetTrickResult()
 		if err != nil {
 			panic(err)
 		}
 		h.handleTrickResult(trickResult)
+		return finishedTrick, nil
 	}
 
-	return nil
+	return nil, nil
 }
 
 func (h *Hand) AcceptTableTrump(player PlayerId, accept bool) error {
