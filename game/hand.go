@@ -10,6 +10,7 @@ type Hand struct {
 	State          HandState
 	CurrentTrick   *Trick
 	PreviousTrick  *Trick
+	TrickNumber    int
 	StartingPlayer PlayerId
 	Totals         map[TeamId]int
 	PlayerCards    map[PlayerId]map[Card]bool
@@ -44,6 +45,7 @@ func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
 		State:                     TableTrumpSelection,
 		CurrentTrick:              nil,
 		PreviousTrick:             nil,
+		TrickNumber:               0,
 		StartingPlayer:            startingPlayer,
 		Totals:                    nil,
 		PlayerCards:               makePlayerCards(),
@@ -89,7 +91,7 @@ func (h *Hand) PlayCard(player PlayerId, card Card, skipDeclarations bool) error
 	}
 
 	if !skipDeclarations {
-		if h.PreviousTrick == nil {
+		if h.TrickNumber == 1 {
 			for _, d := range FindPreHandDeclarations(playerCards) {
 				h.PlayerDeclarations[player] = append(h.PlayerDeclarations[player], d)
 			}
@@ -102,7 +104,7 @@ func (h *Hand) PlayCard(player PlayerId, card Card, skipDeclarations bool) error
 	}
 
 	if h.CurrentTrick.IsFinished() {
-		if h.PreviousTrick == nil {
+		if h.TrickNumber == 1 {
 			h.scorePreHandDeclarations()
 		}
 
@@ -232,6 +234,7 @@ func (h *Hand) handleTrickResult(trickResult *TrickResult) {
 	}
 
 	h.PreviousTrick = h.CurrentTrick
+	h.TrickNumber++
 	h.CurrentTrick = NewTrick(trickResult.WinnerPlayer, h.Trump)
 }
 
@@ -270,6 +273,7 @@ func (h *Hand) checkIsTrumpSelectionTurnFor(player PlayerId, selections map[Play
 func (h *Hand) handleTrumpSelected(trump Suit) {
 	h.Trump = trump
 	h.State = HandInProgress
+	h.TrickNumber = 1
 	h.CurrentTrick = NewTrick(h.StartingPlayer, h.Trump)
 	h.dealCards()
 }
