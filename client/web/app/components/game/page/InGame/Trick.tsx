@@ -1,19 +1,13 @@
 import type { Card } from '@gurian-belote/lib'
 import CardFace from '../../CardFace'
-
-export enum CardPosition {
-	Left = 'left',
-	Top = 'top',
-	Right = 'right',
-	Bottom = 'bottom',
-}
+import { PlayerPosition } from '../../player-utils'
 
 interface TrickProps {
 	bottom?: Card
 	left?: Card
 	top?: Card
 	right?: Card
-	startingPosition?: CardPosition
+	startingPosition?: PlayerPosition
 }
 
 const CardSlot = ({
@@ -27,16 +21,16 @@ const CardSlot = ({
 }
 
 const clockwiseCardSlotOrder = [
-	CardPosition.Left,
-	CardPosition.Top,
-	CardPosition.Right,
-	CardPosition.Bottom,
+	PlayerPosition.Left,
+	PlayerPosition.Top,
+	PlayerPosition.Right,
+	PlayerPosition.Bottom,
 ]
 const cardSlotZClassNames = ['z-10', 'z-20', 'z-30', 'z-40']
 
-function getZIndexClasses(lowestZCard: CardPosition = CardPosition.Left) {
+function getZIndexClasses(lowestZCard: PlayerPosition = PlayerPosition.Left) {
 	const lowestZIndex = clockwiseCardSlotOrder.indexOf(lowestZCard)
-	const zClasses = {} as Record<CardPosition, string>
+	const zClasses = {} as Record<PlayerPosition, string>
 
 	clockwiseCardSlotOrder.forEach((pos, index) => {
 		const zIndex =
@@ -55,19 +49,19 @@ const Trick = ({ bottom, left, top, right, startingPosition }: TrickProps) => {
 		<div className="relative w-full h-full">
 			<CardSlot
 				card={bottom}
-				className={`absolute bottom-2 left-1/2 transform -translate-x-1/2 ${zClasses[CardPosition.Bottom]}`}
+				className={`absolute bottom-2 left-1/2 transform -translate-x-1/2 ${zClasses[PlayerPosition.Bottom]}`}
 			/>
 			<CardSlot
 				card={left}
-				className={`absolute left-2 top-1/2 transform -translate-y-1/2 ${zClasses[CardPosition.Left]}`}
+				className={`absolute left-2 top-1/2 transform -translate-y-1/2 ${zClasses[PlayerPosition.Left]}`}
 			/>
 			<CardSlot
 				card={top}
-				className={`absolute top-2 left-1/2 transform -translate-x-1/2 ${zClasses[CardPosition.Top]}`}
+				className={`absolute top-2 left-1/2 transform -translate-x-1/2 ${zClasses[PlayerPosition.Top]}`}
 			/>
 			<CardSlot
 				card={right}
-				className={`absolute right-2 top-1/2 transform -translate-y-1/2 ${zClasses[CardPosition.Right]}`}
+				className={`absolute right-2 top-1/2 transform -translate-y-1/2 ${zClasses[PlayerPosition.Right]}`}
 			/>
 		</div>
 	)

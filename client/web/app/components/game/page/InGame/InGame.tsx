@@ -1,13 +1,13 @@
 import { useGameState } from '../../GameContext'
 import Scoreboard from '../../Scoreboard'
 import PlayerPanel from '../../PlayerPanel'
-import { getNextPlayerId, type PlayerId } from '@gurian-belote/lib'
-import { HandStage, InProgressHandState } from '@gurian-belote/lib'
-import { TeamId } from '@gurian-belote/lib'
+import { HandStage, InProgressHandState, TeamId } from '@gurian-belote/lib'
+import { getTablePlayers } from '../../player-utils'
 import PlayerIcon from './PlayerIcon'
 import TrumpDisplay from './TrumpDisplay'
 import PlayArea from './PlayArea'
 import HandStatePanel from './HandStatePanel'
+import LastTrick from './LastTrick'
 
 export const InGame = () => {
 	const { gameState } = useGameState()
@@ -16,9 +16,11 @@ export const InGame = () => {
 		return <div className="text-white">Waiting for game...</div>
 	}
 
-	const leftPlayerId: PlayerId = getNextPlayerId(gameState.playerId)
-	const topPlayerId: PlayerId = getNextPlayerId(leftPlayerId)
-	const rightPlayerId: PlayerId = getNextPlayerId(topPlayerId)
+	const {
+		left: leftPlayerId,
+		top: topPlayerId,
+		right: rightPlayerId,
+	} = getTablePlayers(gameState.playerId)
 
 	const leftPlayerName =
 		gameState.gameState.players.get(leftPlayerId) ??
@@ -107,6 +109,10 @@ export const InGame = () => {
 
 			<div className="inline-block absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-60 h-80">
 				<PlayArea />
+			</div>
+
+			<div className="absolute bottom-2 left-2 p-3">
+				<LastTrick />
 			</div>
 		</div>
 	)
