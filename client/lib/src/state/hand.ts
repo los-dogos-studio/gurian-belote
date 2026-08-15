@@ -4,7 +4,7 @@ import { TeamId } from '../team-id'
 import 'reflect-metadata'
 import { enumKeyMap, enumKeyMapToClassArrayValue } from './enum-map-utils'
 import { Transform, Type } from 'class-transformer'
-import { IsEnum, IsOptional, ValidateNested } from 'class-validator'
+import { IsEnum, IsInt, IsOptional, ValidateNested } from 'class-validator'
 import { Trick } from './trick'
 import { Declaration } from './declaration'
 
@@ -121,6 +121,9 @@ export class InProgressHandState extends HandState {
 	@ValidateNested()
 	trick: Trick
 
+	@IsInt()
+	trickNumber: number
+
 	@Type(() => Map<TeamId, number>)
 	@Transform(enumKeyMap)
 	totals: Map<TeamId, number>
@@ -137,6 +140,7 @@ export class InProgressHandState extends HandState {
 		state: HandStage,
 		trump: Suit,
 		trick: Trick,
+		trickNumber: number,
 		totals: Map<TeamId, number>,
 		playerDeclarations: Map<PlayerId, Declaration[]>,
 		declarationWinner?: TeamId
@@ -144,6 +148,7 @@ export class InProgressHandState extends HandState {
 		super(state)
 		this.trump = trump
 		this.trick = trick
+		this.trickNumber = trickNumber
 		this.totals = totals
 		this.playerDeclarations = playerDeclarations
 		this.declarationWinner = declarationWinner

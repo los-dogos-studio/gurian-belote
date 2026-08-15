@@ -1,4 +1,10 @@
-import { IsEnum, IsOptional, IsString, ValidateNested } from 'class-validator'
+import {
+	IsEnum,
+	IsInt,
+	IsOptional,
+	IsString,
+	ValidateNested,
+} from 'class-validator'
 import type { PlayerId } from '../player-id'
 import type { TeamId } from '../team-id'
 import { Transform, Type } from 'class-transformer'
@@ -52,6 +58,9 @@ export class GameState {
 	@ValidateNested()
 	hand?: HandStateType
 
+	@IsInt()
+	handNumber: number
+
 	@IsEnum(GameStage)
 	gameState: GameStage
 
@@ -65,12 +74,14 @@ export class GameState {
 		teams: Map<TeamId, string[]>,
 		gameState: GameStage,
 		scores: Map<TeamId, number>,
+		handNumber: number,
 		hand?: HandStateType
 	) {
 		this.roomId = roomId
 		this.players = players
 		this.teams = teams
 		this.hand = hand
+		this.handNumber = handNumber
 		this.gameState = gameState
 		this.scores = scores
 	}
