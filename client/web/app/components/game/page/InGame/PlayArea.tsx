@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from 'react'
 import {
 	FreeTrumpSelectionHandState,
 	HandStage,
@@ -5,12 +6,40 @@ import {
 	type InProgressHandState,
 } from '@gurian-belote/lib'
 import { useGameState } from '../../GameContext'
-import { mapTrickToPositions } from '../../player-utils'
+import {
+	type PlayerPosition,
+	getPlayerPosition,
+	mapTrickToPositions,
+} from '../../player-utils'
 import Trick from './Trick'
 import TableTrumpQuery from './TableTrumpQuery'
 
+const COLLECT_VARS: Record<PlayerPosition, CSSProperties> = {
+	left: { '--tx': 'calc(-1 * min(38vw, 280px))' } as CSSProperties,
+	right: { '--tx': 'min(38vw, 280px)' } as CSSProperties,
+	top: { '--ty': 'calc(-1 * min(38vh, 280px))' } as CSSProperties,
+	bottom: { '--ty': 'min(38vh, 280px)' } as CSSProperties,
+}
+
 const PlayArea = () => {
 	const { gameState } = useGameState()
+	const { hand, handNumber, lastTrick } = gameState?.gameState ?? {}
+	const inProgress =
+		hand?.state === HandStage.HandInProgress
+			? (hand as InProgressHandState)
+			: undefined
+	const trickKey =
+		!lastTrick || handNumber === undefined
+			? ''
+			: inProgress && inProgress.trickNumber > 1
+				? `${handNumber}-${inProgress.trickNumber - 1}`
+				: `${handNumber - 1}-8`
+	const [prevKey, setPrevKey] = useState(trickKey)
+	const [collecting, setCollecting] = useState(false)
+	if (trickKey !== prevKey) {
+		setPrevKey(trickKey)
+		setCollecting(Boolean(trickKey && lastTrick?.winner))
+	}
 
 	if (!gameState) {
 		return <div className="text-white">Waiting for game...</div>
@@ -20,7 +49,11 @@ const PlayArea = () => {
 		return <div />
 	}
 
-	switch (gameState.gameState.hand.state) {
+	switch (
+		collecting && lastTrick
+			? HandStage.HandInProgress
+			: gameState.gameState.hand.state
+	) {
 		case HandStage.TableTrumpSelection:
 			return TableTrumpQuery(
 				(gameState.gameState.hand as TableTrumpSelectionHandState)
@@ -35,16 +68,23 @@ const PlayArea = () => {
 			)
 
 		case HandStage.HandInProgress: {
-			const inProgressHand = gameState.gameState
-				.hand as InProgressHandState
+			const trick = (collecting && lastTrick) || inProgress!.trick
+			const winPos =
+				collecting && lastTrick?.winner
+					? getPlayerPosition(lastTrick.winner, gameState.playerId)
+					: undefined
 
 			return (
-				<Trick
-					{...mapTrickToPositions(
-						inProgressHand.trick,
-						gameState.playerId
-					)}
-				/>
+				<div
+					key={collecting ? trickKey : undefined}
+					className={`w-full h-full ${winPos ? 'animate-collect' : ''}`}
+					style={winPos ? COLLECT_VARS[winPos] : undefined}
+					onAnimationEnd={() => setCollecting(false)}
+				>
+					<Trick
+						{...mapTrickToPositions(trick, gameState.playerId)}
+					/>
+				</div>
 			)
 		}
 
