@@ -40,6 +40,11 @@ const (
 )
 
 func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
+	tableTrumpCard, err := dealer.DealCard()
+	if err != nil {
+		panic(err)
+	}
+
 	hand := &Hand{
 		State:                     TableTrumpSelection,
 		CurrentTrick:              nil,
@@ -47,7 +52,7 @@ func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
 		StartingPlayer:            startingPlayer,
 		Totals:                    nil,
 		PlayerCards:               makePlayerCards(),
-		TableTrumpCard:            Card{},
+		TableTrumpCard:            tableTrumpCard,
 		TableTrumpSelectionStatus: map[PlayerId]bool{},
 		FreeTrumpSelectionStatus:  map[PlayerId]bool{},
 		PlayerDeclarations:        map[PlayerId][]Declaration{},
@@ -60,18 +65,12 @@ func NewHand(startingPlayer PlayerId, dealer Dealer) *Hand {
 	hand.Totals[Team1] = 0
 	hand.Totals[Team2] = 0
 
-	tableTrumpCard, err := dealer.DealCard()
-	if err != nil {
-		panic(err)
-	}
-
 	if tableTrumpCard.Rank == Jack {
 		hand.PlayerCards[hand.getLastPlayer()][tableTrumpCard] = true
 		hand.handleTrumpSelected(tableTrumpCard.Suit)
 		return hand
 	}
 
-	hand.TableTrumpCard = tableTrumpCard
 	hand.dealInitialCards()
 
 	return hand
