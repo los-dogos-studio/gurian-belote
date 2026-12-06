@@ -3,7 +3,7 @@ import { useGameState } from '../../GameContext'
 import Scoreboard from '../../Scoreboard'
 import PlayerPanel from '../../PlayerPanel'
 import { HandStage, InProgressHandState, TeamId } from '@gurian-belote/lib'
-import { getTablePlayers } from '../../player-utils'
+import { getTablePlayers, useTeamName } from '../../player-utils'
 import PlayerIcon from './PlayerIcon'
 import TrumpDisplay from './TrumpDisplay'
 import PlayArea from './PlayArea'
@@ -13,6 +13,8 @@ import LastTrick from './LastTrick'
 export const InGame = () => {
 	const { t } = useTranslation()
 	const { gameState } = useGameState()
+	const team1Name = useTeamName(TeamId.Team1)
+	const team2Name = useTeamName(TeamId.Team2)
 
 	if (!gameState) {
 		return <div className="text-white">{t('common.waitingForGame')}</div>
@@ -38,12 +40,16 @@ export const InGame = () => {
 	const currentPlayerOutline =
 		'outline outline-1 outline-[#F3E5AB] shadow-[0_0_6px_rgba(243,229,171,0.6)]'
 
-	const scores = {
-		[t('game.teams.team1')]:
-			gameState.gameState.scores.get(TeamId.Team1) ?? -1,
-		[t('game.teams.team2')]:
-			gameState.gameState.scores.get(TeamId.Team2) ?? -1,
-	}
+	const scores = [
+		{
+			name: team1Name,
+			score: gameState.gameState.scores.get(TeamId.Team1) ?? -1,
+		},
+		{
+			name: team2Name,
+			score: gameState.gameState.scores.get(TeamId.Team2) ?? -1,
+		},
+	]
 
 	return (
 		<div className="h-full w-full relative gap-4 p-4 text-white">
