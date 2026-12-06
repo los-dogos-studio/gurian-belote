@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useGameClient } from '../GameContext'
 import Panel from '~/components/Panel'
 import InputField from '~/components/InputField'
@@ -7,14 +8,17 @@ import { LuCrown, LuLogIn } from 'react-icons/lu'
 import Break from '~/components/Break'
 
 const Title = () => {
+	const { t } = useTranslation()
+
 	return (
 		<h1 className="text-4xl font-bold text-amber-400/90 text-center mb-8 tracking-wider">
-			Gurian Belote
+			{t('common.appTitle')}
 		</h1>
 	)
 }
 
 const Lobby = () => {
+	const { t } = useTranslation()
 	const [userId, setUserId] = useState('')
 	const [roomId, setRoomId] = useState('')
 	const client = useGameClient()
@@ -36,8 +40,8 @@ const Lobby = () => {
 			<Panel className="max-w-md w-full border border-yellow-600/30 rounded-2xl p-8">
 				<Title />
 				<InputField
-					label={'Player Name'}
-					placeholder={'Choose your alias...'}
+					label={t('lobby.playerName.label')}
+					placeholder={t('lobby.playerName.placeholder')}
 					value={userId}
 					onChange={setUserId}
 				/>
@@ -47,14 +51,14 @@ const Lobby = () => {
 					className="mb-4"
 				>
 					<LuCrown className="w-5 h-5 mr-2" />
-					Create Room
+					{t('lobby.createRoom')}
 				</Button>
 
-				<Break label={'OR'} />
+				<Break label={t('lobby.or')} />
 
 				<InputField
-					label={'Invite Code'}
-					placeholder={'Enter invitation code...'}
+					label={t('lobby.inviteCode.label')}
+					placeholder={t('lobby.inviteCode.placeholder')}
 					value={roomId}
 					onChange={setRoomId}
 					disabled={!userId}
@@ -66,7 +70,7 @@ const Lobby = () => {
 					className="mb-4"
 				>
 					<LuLogIn className="w-5 h-5 mr-2" />
-					Join Room
+					{t('lobby.joinRoom')}
 				</Button>
 			</Panel>
 		</div>

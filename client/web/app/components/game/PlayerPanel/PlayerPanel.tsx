@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Suit } from '@gurian-belote/lib'
 import Panel from '../../Panel'
 import { useGameState } from '../GameContext'
@@ -12,6 +13,7 @@ import FreeTrumpSelectionPlayerPanel from './FreeTrumpSelectionPlayerPanel'
 import PlayerCardsPanel from './PlayerCardsPanel'
 
 const PlayerPanelContent = () => {
+	const { t } = useTranslation()
 	const { gameState } = useGameState()
 	if (
 		!gameState ||
@@ -20,7 +22,7 @@ const PlayerPanelContent = () => {
 		!gameState.gameState.gameState ||
 		gameState.gameState.gameState !== GameStage.GameInProgress
 	) {
-		return <div>Invalid game stage...</div>
+		return <div>{t('common.invalidGameStage')}</div>
 	}
 
 	const hand = gameState.gameState.hand
@@ -78,7 +80,7 @@ const PlayerPanelContent = () => {
 				/>
 			)
 		default:
-			return <div>Invalid hand state...</div>
+			return <div>{t('common.invalidHandState')}</div>
 	}
 }
 
