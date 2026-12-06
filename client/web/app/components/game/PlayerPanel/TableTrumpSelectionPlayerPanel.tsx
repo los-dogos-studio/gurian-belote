@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Card } from '@gurian-belote/lib'
 import { useGameClient } from '../GameContext'
 import Button from '~/components/Button'
@@ -9,6 +10,7 @@ interface TableTrumpSelectionPlayerPanelProps {
 }
 
 const TableTrumpSelectionControls = ({ disabled }: { disabled: boolean }) => {
+	const { t } = useTranslation()
 	const gameClient = useGameClient()
 
 	return (
@@ -20,7 +22,7 @@ const TableTrumpSelectionControls = ({ disabled }: { disabled: boolean }) => {
 				variant="secondary"
 				disabled={disabled}
 			>
-				Accept Table Trump
+				{t('game.trump.accept')}
 			</Button>
 			<Button
 				onClick={() => {
@@ -29,7 +31,7 @@ const TableTrumpSelectionControls = ({ disabled }: { disabled: boolean }) => {
 				variant="secondary"
 				disabled={disabled}
 			>
-				Decline Table Trump
+				{t('game.trump.decline')}
 			</Button>
 		</div>
 	)

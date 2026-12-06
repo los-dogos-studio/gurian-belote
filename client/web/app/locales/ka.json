@@ -1,0 +1,90 @@
+{
+	"common": {
+		"appTitle": "გურული ბელოტი",
+		"defaultButton": "დააჭირეთ",
+		"noEntries": "ჩანაწერები ჯერ არ არის",
+		"noPlayers": "მოთამაშეები ჯერ არ არიან.",
+		"waitingForGame": "თამაშის მოლოდინში...",
+		"unknownGameStage": "თამაშის უცნობი ეტაპი",
+		"invalidState": "არასწორი მდგომარეობა...",
+		"invalidGameStage": "თამაშის არასწორი ეტაპი...",
+		"invalidHandState": "ხელის არასწორი მდგომარეობა..."
+	},
+	"lobby": {
+		"playerName": {
+			"label": "მოთამაშის სახელი",
+			"placeholder": "აირჩიეთ სახელი..."
+		},
+		"createRoom": "ოთახის შექმნა",
+		"or": "ან",
+		"inviteCode": {
+			"label": "მოწვევის კოდი",
+			"placeholder": "შეიყვანეთ მოწვევის კოდი..."
+		},
+		"joinRoom": "ოთახში შესვლა"
+	},
+	"teamSelection": {
+		"title": "აირჩიეთ გუნდი",
+		"roomId": "ოთახის კოდი: {{roomId}}",
+		"copyRoomId": "ოთახის კოდის კოპირება",
+		"join": "შესვლა",
+		"startGame": "თამაშის დაწყება"
+	},
+	"game": {
+		"teams": {
+			"team1": "გუნდი 1",
+			"team2": "გუნდი 2"
+		},
+		"playerFallback": "მოთამაშე {{id}}",
+		"scoreboard": {
+			"title": "ანგარიში"
+		},
+		"gameOver": {
+			"title": "თამაში დასრულდა"
+		},
+		"handState": {
+			"title": "მიმდინარე ხელი",
+			"points": "ქულები: {{score}}",
+			"declarers": "კოზირი აირჩია",
+			"declarersTooltip": "კოზირი აირჩია: {{name}}"
+		},
+		"trump": {
+			"acceptPrompt": "მიიღებთ მაგიდის კოზირს?",
+			"selectPrompt": "აირჩიეთ კოზირი",
+			"accept": "კოზირის მიღება",
+			"decline": "კოზირზე უარი",
+			"skip": "პასი"
+		},
+		"lastTrick": {
+			"button": "წინა გათამაშება"
+		},
+		"declarations": {
+			"skipToggle": "არ აცხადო",
+			"skipActiveTooltip": "შემდეგი კარტის თამაშისას კომბინაციები არ გამოცხადდება",
+			"skipInactiveTooltip": "დააჭირეთ, რომ შემდეგი კარტის თამაშისას კომბინაციები გამოტოვოთ",
+			"types": {
+				"Tierce": "ტერცი",
+				"Quarte": "ორმოცდაათი",
+				"Quinte": "ასი",
+				"Carre": "კარე",
+				"NinesCarre": "კარე",
+				"JacksCarre": "კარე",
+				"Belote": "ბელოტი"
+			},
+			"carreWithRank": "{{rank}}-ის {{declaration}}",
+			"sequenceWithCard": "{{rank}}<suit />-ის {{declaration}}",
+			"points_one": "({{count}} ქ.)",
+			"points_other": "({{count}} ქ.)"
+		},
+		"ranks": {
+			"7": "7",
+			"8": "8",
+			"9": "9",
+			"10": "10",
+			"J": "J",
+			"Q": "Q",
+			"K": "K",
+			"A": "A"
+		}
+	}
+}

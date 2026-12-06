@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LuLayers } from 'react-icons/lu'
 import { HandStage, type InProgressHandState } from '@gurian-belote/lib'
 import { useGameState } from '../../GameContext'
@@ -30,6 +31,7 @@ const LastTrickPopup = () => {
 }
 
 const LastTrick = () => {
+	const { t } = useTranslation()
 	const [open, setOpen] = useState(false)
 	const { gameState } = useGameState()
 
@@ -53,7 +55,7 @@ const LastTrick = () => {
 				className="w-auto px-2.5 py-1.5 text-xs flex items-center gap-1.5"
 			>
 				<LuLayers className="w-4 h-4" />
-				<span>Last trick</span>
+				<span>{t('game.lastTrick.button')}</span>
 			</Button>
 
 			{open && <LastTrickPopup />}
