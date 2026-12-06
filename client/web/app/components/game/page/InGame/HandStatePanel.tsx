@@ -9,6 +9,7 @@ import {
 } from '@gurian-belote/lib'
 import type { InProgressHandState, Declaration } from '@gurian-belote/lib'
 import { useGameState } from '../../GameContext'
+import { useTeamName } from '../../player-utils'
 import SuitIcon from '../../SuitIcon'
 
 interface DeclarationLabelProps {
@@ -146,7 +147,7 @@ const DeclarerLabel = ({ declarerName }: DeclarerLabelProps) => {
 						})
 					: undefined
 			}
-			className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 whitespace-nowrap"
+			className="shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 whitespace-nowrap"
 		>
 			{t('game.handState.declarers')}
 		</span>
@@ -195,6 +196,9 @@ const TeamHandState = ({
 const HandStatePanel = () => {
 	const { t } = useTranslation()
 	const { gameState } = useGameState()
+	const team1Name = useTeamName(TeamId.Team1)
+	const team2Name = useTeamName(TeamId.Team2)
+
 	if (!gameState) {
 		return null
 	}
@@ -234,7 +238,7 @@ const HandStatePanel = () => {
 			</h2>
 			<div className="space-y-4">
 				<TeamHandState
-					name={t('game.teams.team1')}
+					name={team1Name}
 					score={totals.get(TeamId.Team1) || 0}
 					declarations={getDeclarationsForTeam(TeamId.Team1)}
 					players={players}
@@ -243,7 +247,7 @@ const HandStatePanel = () => {
 					declarerName={declarerName}
 				/>
 				<TeamHandState
-					name={t('game.teams.team2')}
+					name={team2Name}
 					score={totals.get(TeamId.Team2) || 0}
 					declarations={getDeclarationsForTeam(TeamId.Team2)}
 					players={players}
