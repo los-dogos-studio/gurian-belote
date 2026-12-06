@@ -1,4 +1,5 @@
 import type { FC } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface ActionButtonProps {
 	onClick: () => void
@@ -15,6 +16,8 @@ const Button: FC<ActionButtonProps> = ({
 	variant = 'primary',
 	className = '',
 }) => {
+	const { t } = useTranslation()
+
 	const baseClasses =
 		'w-full flex items-center justify-center px-4 py-3 font-bold text-sm tracking-wider uppercase rounded-lg focus:outline-none focus:ring-4 disabled:cursor-not-allowed shadow-lg'
 
@@ -35,7 +38,7 @@ const Button: FC<ActionButtonProps> = ({
 			disabled={disabled}
 			className={`${baseClasses} ${animationClasses} ${variants[variant]} ${className}`}
 		>
-			{children ? children : 'Click Me'}
+			{children ? children : t('common.defaultButton')}
 		</button>
 	)
 }

@@ -1,0 +1,90 @@
+{
+	"common": {
+		"appTitle": "Gurian Belote",
+		"defaultButton": "Click Me",
+		"noEntries": "No entries yet",
+		"noPlayers": "No players yet.",
+		"waitingForGame": "Waiting for game...",
+		"unknownGameStage": "Unknown game stage",
+		"invalidState": "Invalid state...",
+		"invalidGameStage": "Invalid game stage...",
+		"invalidHandState": "Invalid hand state..."
+	},
+	"lobby": {
+		"playerName": {
+			"label": "Player Name",
+			"placeholder": "Choose your alias..."
+		},
+		"createRoom": "Create Room",
+		"or": "OR",
+		"inviteCode": {
+			"label": "Invite Code",
+			"placeholder": "Enter invitation code..."
+		},
+		"joinRoom": "Join Room"
+	},
+	"teamSelection": {
+		"title": "Choose Your Team",
+		"roomId": "Room ID: {{roomId}}",
+		"copyRoomId": "Copy Room ID",
+		"join": "Join",
+		"startGame": "Start Game"
+	},
+	"game": {
+		"teams": {
+			"team1": "Team 1",
+			"team2": "Team 2"
+		},
+		"playerFallback": "Player {{id}}",
+		"scoreboard": {
+			"title": "Scores"
+		},
+		"gameOver": {
+			"title": "Game Over"
+		},
+		"handState": {
+			"title": "Current Hand",
+			"points": "Points: {{score}}",
+			"declarers": "Declarers",
+			"declarersTooltip": "Trump chosen by {{name}}"
+		},
+		"trump": {
+			"acceptPrompt": "Accept Table Trump?",
+			"selectPrompt": "Select Table Trump",
+			"accept": "Accept Table Trump",
+			"decline": "Decline Table Trump",
+			"skip": "Skip"
+		},
+		"lastTrick": {
+			"button": "Last trick"
+		},
+		"declarations": {
+			"skipToggle": "Skip declarations",
+			"skipActiveTooltip": "Declarations will be skipped for your next played card",
+			"skipInactiveTooltip": "Click to skip declarations for your next played card",
+			"types": {
+				"Tierce": "Tierce",
+				"Quarte": "Quarte",
+				"Quinte": "Quinte",
+				"Carre": "Carré",
+				"NinesCarre": "Carré",
+				"JacksCarre": "Carré",
+				"Belote": "Belote"
+			},
+			"carreWithRank": "{{declaration}} of {{rank}}s",
+			"sequenceWithCard": "{{declaration}} to {{rank}}<suit />",
+			"points_one": "({{count}} pt)",
+			"points_other": "({{count}} pts)"
+		},
+		"ranks": {
+			"7": "7",
+			"8": "8",
+			"9": "9",
+			"10": "10",
+			"J": "J",
+			"Q": "Q",
+			"K": "K",
+			"A": "A"
+		}
+	}
+}

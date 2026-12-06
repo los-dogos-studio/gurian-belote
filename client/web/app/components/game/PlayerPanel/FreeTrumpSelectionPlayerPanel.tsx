@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Button from '~/components/Button'
 import TrumpSelectionPlayerPanel from './TrumpSelectionPlayerPanel'
 import { Card, Suit } from '@gurian-belote/lib'
@@ -42,11 +43,15 @@ const TrumpSuitSelectionButton = ({
 const TrumpSelectionSkipButton = ({
 	disabled,
 	onClick,
-}: TrumpSelectionSkipButtonProps) => (
-	<Button onClick={onClick} variant="secondary" disabled={disabled}>
-		Skip
-	</Button>
-)
+}: TrumpSelectionSkipButtonProps) => {
+	const { t } = useTranslation()
+
+	return (
+		<Button onClick={onClick} variant="secondary" disabled={disabled}>
+			{t('game.trump.skip')}
+		</Button>
+	)
+}
 
 const FreeTrumpSelectionControls = ({
 	forbiddenSuit,

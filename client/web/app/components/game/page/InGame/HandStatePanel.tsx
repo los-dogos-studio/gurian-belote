@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import Panel from '~/components/Panel'
 import {
 	TeamId,
@@ -5,7 +6,6 @@ import {
 	DeclarationType,
 	HandStage,
 	getTeamId,
-	getDeclarationTypeName,
 } from '@gurian-belote/lib'
 import type { InProgressHandState, Declaration } from '@gurian-belote/lib'
 import { useGameState } from '../../GameContext'
@@ -22,26 +22,43 @@ const CARRE_TYPES = new Set([
 ])
 
 const DeclarationLabel = ({ decl }: DeclarationLabelProps) => {
-	const isCarre = CARRE_TYPES.has(decl.type)
+	const { t } = useTranslation()
+	const declarationName = t(`game.declarations.types.${decl.type}`)
+
+	if (!decl.highestCard) {
+		return <>{declarationName}</>
+	}
+
+	const rankLabel = t(`game.ranks.${decl.highestCard.rank}`)
+	if (CARRE_TYPES.has(decl.type)) {
+		return (
+			<>
+				{t('game.declarations.carreWithRank', {
+					declaration: declarationName,
+					rank: rankLabel,
+				})}
+			</>
+		)
+	}
+
 	return (
-		<>
-			{getDeclarationTypeName(decl.type)}
-			{decl.highestCard && (
-				<span className="inline-flex items-center ml-1">
-					{isCarre ? (
-						`of ${decl.highestCard.rank}s`
-					) : (
-						<>
-							to {decl.highestCard.rank}
-							<SuitIcon
-								suit={decl.highestCard.suit}
-								iconClassName="w-3 h-3 ml-0.5 inline-block"
-							/>
-						</>
-					)}
-				</span>
-			)}
-		</>
+		<span className="inline-flex items-center">
+			<Trans
+				i18nKey="game.declarations.sequenceWithCard"
+				values={{
+					declaration: declarationName,
+					rank: rankLabel,
+				}}
+				components={{
+					suit: (
+						<SuitIcon
+							suit={decl.highestCard.suit}
+							iconClassName="w-3 h-3 ml-0.5 inline-block"
+						/>
+					),
+				}}
+			/>
+		</span>
 	)
 }
 
@@ -57,23 +74,29 @@ const PlayerDeclarations = ({
 	playerName,
 	decls,
 	isLosingTeam,
-}: PlayerDeclarationsProps) => (
-	<>
-		{decls.map((decl, i) => (
-			<li
-				key={`${player}-${i}`}
-				className={
-					isLosingTeam && decl.type !== DeclarationType.Belote
-						? 'line-through opacity-50'
-						: ''
-				}
-			>
-				{playerName}: <DeclarationLabel decl={decl} />
-				<span className="ml-1">({decl.points} pts)</span>
-			</li>
-		))}
-	</>
-)
+}: PlayerDeclarationsProps) => {
+	const { t } = useTranslation()
+
+	return (
+		<>
+			{decls.map((decl, i) => (
+				<li
+					key={`${player}-${i}`}
+					className={
+						isLosingTeam && decl.type !== DeclarationType.Belote
+							? 'line-through opacity-50'
+							: ''
+					}
+				>
+					{playerName}: <DeclarationLabel decl={decl} />
+					<span className="ml-1">
+						{t('game.declarations.points', { count: decl.points })}
+					</span>
+				</li>
+			))}
+		</>
+	)
+}
 
 interface TeamDeclarationListProps {
 	declarations: Map<PlayerId, Declaration[]>
@@ -86,6 +109,7 @@ const TeamDeclarationList = ({
 	players,
 	isLosingTeam,
 }: TeamDeclarationListProps) => {
+	const { t } = useTranslation()
 	if (declarations.size === 0) return null
 
 	const declarationsArray = Array.from(declarations.entries()).sort()
@@ -96,7 +120,10 @@ const TeamDeclarationList = ({
 				<PlayerDeclarations
 					key={player}
 					player={player}
-					playerName={players.get(player) ?? `Player ${player}`}
+					playerName={
+						players.get(player) ??
+						t('game.playerFallback', { id: player })
+					}
 					decls={decls}
 					isLosingTeam={isLosingTeam}
 				/>
@@ -109,14 +136,24 @@ interface DeclarerLabelProps {
 	declarerName?: string
 }
 
-const DeclarerLabel = ({ declarerName }: DeclarerLabelProps) => (
-	<span
-		title={declarerName ? `Trump chosen by ${declarerName}` : undefined}
-		className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300"
-	>
-		Declarers
-	</span>
-)
+const DeclarerLabel = ({ declarerName }: DeclarerLabelProps) => {
+	const { t } = useTranslation()
+
+	return (
+		<span
+			title={
+				declarerName
+					? t('game.handState.declarersTooltip', {
+							name: declarerName,
+						})
+					: undefined
+			}
+			className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300"
+		>
+			{t('game.handState.declarers')}
+		</span>
+	)
+}
 
 interface TeamHandStateProps {
 	name: string
@@ -137,6 +174,8 @@ const TeamHandState = ({
 	isDeclarerTeam = false,
 	declarerName,
 }: TeamHandStateProps) => {
+	const { t } = useTranslation()
+
 	return (
 		<div>
 			<h3 className="font-semibold mb-1 border-b border-white/20 pb-1 flex justify-between items-center">
@@ -145,7 +184,7 @@ const TeamHandState = ({
 					<DeclarerLabel declarerName={declarerName} />
 				)}
 			</h3>
-			<p className="text-sm">Points: {score}</p>
+			<p className="text-sm">{t('game.handState.points', { score })}</p>
 			<TeamDeclarationList
 				declarations={declarations}
 				players={players}
@@ -156,6 +195,7 @@ const TeamHandState = ({
 }
 
 const HandStatePanel = () => {
+	const { t } = useTranslation()
 	const { gameState } = useGameState()
 	if (!gameState) {
 		return null
@@ -174,7 +214,8 @@ const HandStatePanel = () => {
 	const { players } = gameState.gameState
 
 	const declarerTeam = getTeamId(declarer)
-	const declarerName = players.get(declarer) ?? `Player ${declarer}`
+	const declarerName =
+		players.get(declarer) ?? t('game.playerFallback', { id: declarer })
 
 	const getDeclarationsForTeam = (
 		teamId: TeamId
@@ -190,10 +231,12 @@ const HandStatePanel = () => {
 
 	return (
 		<Panel className="p-6 w-64">
-			<h2 className="text-lg font-bold mb-4">Current Hand</h2>
+			<h2 className="text-lg font-bold mb-4">
+				{t('game.handState.title')}
+			</h2>
 			<div className="space-y-4">
 				<TeamHandState
-					name="Team 1"
+					name={t('game.teams.team1')}
 					score={totals.get(TeamId.Team1) || 0}
 					declarations={getDeclarationsForTeam(TeamId.Team1)}
 					players={players}
@@ -202,7 +245,7 @@ const HandStatePanel = () => {
 					declarerName={declarerName}
 				/>
 				<TeamHandState
-					name="Team 2"
+					name={t('game.teams.team2')}
 					score={totals.get(TeamId.Team2) || 0}
 					declarations={getDeclarationsForTeam(TeamId.Team2)}
 					players={players}
