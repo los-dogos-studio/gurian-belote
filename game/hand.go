@@ -235,6 +235,7 @@ func (h *Hand) handleTrickResult(trickResult *TrickResult) {
 	h.Totals[trickResult.WinnerPlayer.GetTeam()] += trickResult.Points
 
 	if h.checkEndCondition() {
+		h.Totals[trickResult.WinnerPlayer.GetTeam()] += LAST_TRICK_BONUS
 		h.applyDeclarerFailureRule()
 		h.State = HandFinished
 		return
