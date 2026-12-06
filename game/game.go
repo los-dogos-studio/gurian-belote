@@ -20,6 +20,7 @@ const (
 	NUM_CARDS_BEFORE_TRUMP   = 5
 	TARGET_SCORE             = 1000
 	DECLARER_FAILURE_PENALTY = 50
+	LAST_TRICK_BONUS         = 10
 )
 
 type GameState string
