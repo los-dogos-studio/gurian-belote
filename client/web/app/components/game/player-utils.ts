@@ -1,4 +1,11 @@
-import { getNextPlayerId, type PlayerId, type Trick } from '@gurian-belote/lib'
+import {
+	getNextPlayerId,
+	PlayerId,
+	TeamId,
+	type Trick,
+} from '@gurian-belote/lib'
+import { useTranslation } from 'react-i18next'
+import { useGameState } from './GameContext'
 
 export enum PlayerPosition {
 	Left = 'left',
@@ -50,4 +57,20 @@ export function mapTrickToPositions(trick: Trick, selfId: PlayerId) {
 		right: trick.playedCards.get(right),
 		startingPosition: getPlayerPosition(trick.startingPlayer, selfId),
 	}
+}
+
+export function useTeamName(teamId: TeamId): string {
+	const { t } = useTranslation()
+	const { gameState } = useGameState()
+	const players = gameState?.gameState.players
+	const playerIds =
+		teamId === TeamId.Team1
+			? [PlayerId.Player1, PlayerId.Player3]
+			: teamId === TeamId.Team2
+				? [PlayerId.Player2, PlayerId.Player4]
+				: []
+
+	return playerIds
+		.map((id) => players?.get(id) ?? t('game.playerFallback', { id }))
+		.join(' & ')
 }
