@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { LuPlus } from 'react-icons/lu'
 import { TeamId } from '@gurian-belote/lib'
 import Button from '~/components/Button'
@@ -15,20 +16,30 @@ const JoinButton = ({
 }: {
 	teamId: TeamId
 	onJoin: (teamId: TeamId) => void
-}) => (
-	<Button onClick={() => onJoin(teamId)} variant="secondary">
-		<LuPlus className="inline-block mr-2" />
-		Join
-	</Button>
-)
+}) => {
+	const { t } = useTranslation()
+
+	return (
+		<Button onClick={() => onJoin(teamId)} variant="secondary">
+			<LuPlus className="inline-block mr-2" />
+			{t('teamSelection.join')}
+		</Button>
+	)
+}
 
 const TeamColumn = ({ teamId, members, onJoin }: TeamColumnProps) => {
+	const { t } = useTranslation()
+
 	return (
 		<ListPanel
-			title={`Team ${teamId === TeamId.Team1 ? 1 : 2}`}
+			title={
+				teamId === TeamId.Team1
+					? t('game.teams.team1')
+					: t('game.teams.team2')
+			}
 			items={members}
 			footer={<JoinButton teamId={teamId} onJoin={onJoin} />}
-			emptyLabel="No players yet."
+			emptyLabel={t('common.noPlayers')}
 		/>
 	)
 }

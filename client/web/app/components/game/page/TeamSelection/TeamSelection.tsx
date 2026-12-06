@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Panel from '~/components/Panel'
 import { useGameClient, useGameState } from '../../GameContext'
 import { TeamId } from '@gurian-belote/lib'
@@ -6,19 +7,22 @@ import TeamColumn from './TeamColumn'
 import RoomIdLabel from './RoomIdLabel'
 
 const Title = () => {
+	const { t } = useTranslation()
+
 	return (
 		<h1 className="text-2xl font-bold text-amber-100/90 text-center mb-3 tracking-wider">
-			Choose Your Team
+			{t('teamSelection.title')}
 		</h1>
 	)
 }
 
 export const TeamSelection = () => {
+	const { t } = useTranslation()
 	const { gameState } = useGameState()
 	const client = useGameClient()
 
 	if (!gameState || !gameState.gameState) {
-		return <div>Invalid state...</div>
+		return <div>{t('common.invalidState')}</div>
 	}
 
 	const handleJoinTeam = (teamId: TeamId) => {
@@ -63,7 +67,7 @@ export const TeamSelection = () => {
 					variant="primary"
 					disabled={joinedPlayersCount !== 4}
 				>
-					Start Game
+					{t('teamSelection.startGame')}
 				</Button>
 			</Panel>
 		</div>

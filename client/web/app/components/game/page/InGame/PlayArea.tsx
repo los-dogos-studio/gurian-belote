@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
 	FreeTrumpSelectionHandState,
 	HandStage,
@@ -22,6 +23,7 @@ const COLLECT_VARS: Record<PlayerPosition, CSSProperties> = {
 }
 
 const PlayArea = () => {
+	const { t } = useTranslation()
 	const { gameState } = useGameState()
 	const { hand, handNumber, lastTrick } = gameState?.gameState ?? {}
 	const inProgress =
@@ -42,7 +44,7 @@ const PlayArea = () => {
 	}
 
 	if (!gameState) {
-		return <div className="text-white">Waiting for game...</div>
+		return <div className="text-white">{t('common.waitingForGame')}</div>
 	}
 
 	if (!gameState.gameState.hand) {
@@ -58,13 +60,13 @@ const PlayArea = () => {
 			return TableTrumpQuery(
 				(gameState.gameState.hand as TableTrumpSelectionHandState)
 					.tableTrumpCard,
-				'Accept Table Trump?'
+				t('game.trump.acceptPrompt')
 			)
 		case HandStage.FreeTrumpSelection:
 			return TableTrumpQuery(
 				(gameState.gameState.hand as FreeTrumpSelectionHandState)
 					.tableTrumpCard,
-				'Select Table Trump'
+				t('game.trump.selectPrompt')
 			)
 
 		case HandStage.HandInProgress: {

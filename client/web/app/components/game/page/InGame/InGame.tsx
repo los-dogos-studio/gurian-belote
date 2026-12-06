@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useGameState } from '../../GameContext'
 import Scoreboard from '../../Scoreboard'
 import PlayerPanel from '../../PlayerPanel'
@@ -10,10 +11,11 @@ import HandStatePanel from './HandStatePanel'
 import LastTrick from './LastTrick'
 
 export const InGame = () => {
+	const { t } = useTranslation()
 	const { gameState } = useGameState()
 
 	if (!gameState) {
-		return <div className="text-white">Waiting for game...</div>
+		return <div className="text-white">{t('common.waitingForGame')}</div>
 	}
 
 	const {
@@ -24,20 +26,23 @@ export const InGame = () => {
 
 	const leftPlayerName =
 		gameState.gameState.players.get(leftPlayerId) ??
-		`Player ${leftPlayerId}`
+		t('game.playerFallback', { id: leftPlayerId })
 	const topPlayerName =
-		gameState.gameState.players.get(topPlayerId) ?? `Player ${topPlayerId}`
+		gameState.gameState.players.get(topPlayerId) ??
+		t('game.playerFallback', { id: topPlayerId })
 	const rightPlayerName =
 		gameState.gameState.players.get(rightPlayerId) ??
-		`Player ${rightPlayerId}`
+		t('game.playerFallback', { id: rightPlayerId })
 
 	const currentPlayerId = gameState.gameState.hand?.getCurrentTurn()
 	const currentPlayerOutline =
 		'outline outline-1 outline-[#F3E5AB] shadow-[0_0_6px_rgba(243,229,171,0.6)]'
 
 	const scores = {
-		'Team 1': gameState.gameState.scores.get(TeamId.Team1) ?? -1,
-		'Team 2': gameState.gameState.scores.get(TeamId.Team2) ?? -1,
+		[t('game.teams.team1')]:
+			gameState.gameState.scores.get(TeamId.Team1) ?? -1,
+		[t('game.teams.team2')]:
+			gameState.gameState.scores.get(TeamId.Team2) ?? -1,
 	}
 
 	return (

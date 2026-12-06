@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface SkipDeclarationsToggleProps {
 	active: boolean
 	disabled?: boolean
@@ -9,6 +11,8 @@ const SkipDeclarationsToggle = ({
 	disabled = false,
 	onToggle,
 }: SkipDeclarationsToggleProps) => {
+	const { t } = useTranslation()
+
 	return (
 		<button
 			id="skip-declarations-toggle"
@@ -16,8 +20,8 @@ const SkipDeclarationsToggle = ({
 			disabled={disabled}
 			title={
 				active
-					? 'Declarations will be skipped for your next played card'
-					: 'Click to skip declarations for your next played card'
+					? t('game.declarations.skipActiveTooltip')
+					: t('game.declarations.skipInactiveTooltip')
 			}
 			className={[
 				'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide border transition-all duration-200',
@@ -35,7 +39,7 @@ const SkipDeclarationsToggle = ({
 					active ? 'bg-amber-400' : 'bg-gray-500',
 				].join(' ')}
 			/>
-			Skip declarations
+			{t('game.declarations.skipToggle')}
 		</button>
 	)
 }
