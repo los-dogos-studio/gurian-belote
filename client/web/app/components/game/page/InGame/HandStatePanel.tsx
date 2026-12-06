@@ -42,23 +42,21 @@ const DeclarationLabel = ({ decl }: DeclarationLabelProps) => {
 	}
 
 	return (
-		<span className="inline-flex items-center">
-			<Trans
-				i18nKey="game.declarations.sequenceWithCard"
-				values={{
-					declaration: declarationName,
-					rank: rankLabel,
-				}}
-				components={{
-					suit: (
-						<SuitIcon
-							suit={decl.highestCard.suit}
-							iconClassName="w-3 h-3 ml-0.5 inline-block"
-						/>
-					),
-				}}
-			/>
-		</span>
+		<Trans
+			i18nKey="game.declarations.sequenceWithCard"
+			values={{
+				declaration: declarationName,
+				rank: rankLabel,
+			}}
+			components={{
+				suit: (
+					<SuitIcon
+						suit={decl.highestCard.suit}
+						iconClassName="w-3 h-3 ml-0.5 inline-block align-[-0.125em]"
+					/>
+				),
+			}}
+		/>
 	)
 }
 
@@ -115,7 +113,7 @@ const TeamDeclarationList = ({
 	const declarationsArray = Array.from(declarations.entries()).sort()
 
 	return (
-		<ul className="text-sm mt-1 opacity-80 list-disc list-inside">
+		<ul className="text-sm mt-1 opacity-80 list-disc pl-4 space-y-0.5">
 			{declarationsArray.map(([player, decls]) => (
 				<PlayerDeclarations
 					key={player}
@@ -148,7 +146,7 @@ const DeclarerLabel = ({ declarerName }: DeclarerLabelProps) => {
 						})
 					: undefined
 			}
-			className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300"
+			className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 whitespace-nowrap"
 		>
 			{t('game.handState.declarers')}
 		</span>
@@ -178,7 +176,7 @@ const TeamHandState = ({
 
 	return (
 		<div>
-			<h3 className="font-semibold mb-1 border-b border-white/20 pb-1 flex justify-between items-center">
+			<h3 className="font-semibold mb-1 border-b border-white/20 pb-1 flex justify-between items-center gap-2">
 				<span>{name}</span>
 				{isDeclarerTeam && (
 					<DeclarerLabel declarerName={declarerName} />
@@ -230,7 +228,7 @@ const HandStatePanel = () => {
 	}
 
 	return (
-		<Panel className="p-6 w-64">
+		<Panel className="p-6 min-w-64 w-max max-w-sm">
 			<h2 className="text-lg font-bold mb-4">
 				{t('game.handState.title')}
 			</h2>
