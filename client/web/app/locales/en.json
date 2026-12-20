@@ -8,7 +8,10 @@
 		"unknownGameStage": "Unknown game stage",
 		"invalidState": "Invalid state...",
 		"invalidGameStage": "Invalid game stage...",
-		"invalidHandState": "Invalid hand state..."
+		"invalidHandState": "Invalid hand state...",
+		"languageSelector": {
+			"label": "Switch language to {{language}}"
+		}
 	},
 	"lobby": {
 		"playerName": {
