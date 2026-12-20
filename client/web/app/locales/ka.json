@@ -8,7 +8,10 @@
 		"unknownGameStage": "თამაშის უცნობი ეტაპი",
 		"invalidState": "არასწორი მდგომარეობა...",
 		"invalidGameStage": "თამაშის არასწორი ეტაპი...",
-		"invalidHandState": "ხელის არასწორი მდგომარეობა..."
+		"invalidHandState": "ხელის არასწორი მდგომარეობა...",
+		"languageSelector": {
+			"label": "ენის შეცვლა: {{language}}"
+		}
 	},
 	"lobby": {
 		"playerName": {
