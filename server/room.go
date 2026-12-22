@@ -1,34 +1,70 @@
-package room
+package server
 
 import (
 	"encoding/json"
 	"errors"
 	"log"
 	"math/rand/v2"
+	"strconv"
 	"sync"
 
 	"github.com/los-dogos-studio/gurian-belote/game"
-	"github.com/los-dogos-studio/gurian-belote/server/internal/room/gamecmd"
 )
 
-type Sender interface {
-	Send(msg []byte)
+type RoomManager struct {
+	rooms  map[string]*Room
+	nextId int
+	mu     sync.Mutex
+}
+
+func NewRoomManager() *RoomManager {
+	return &RoomManager{
+		rooms:  make(map[string]*Room),
+		nextId: 1,
+	}
+}
+
+func (m *RoomManager) CreateRoom() *Room {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	roomId := m.nextId
+	m.nextId++
+	room := NewRoom(strconv.Itoa(roomId))
+	go room.run()
+	m.rooms[room.Id] = room
+	return room
+}
+
+func (m *RoomManager) GetRoom(roomId string) (*Room, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	room, exists := m.rooms[roomId]
+	return room, exists
+}
+
+func (m *RoomManager) DeleteRoom(roomId string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if room, exists := m.rooms[roomId]; exists {
+		room.Stop()
+		delete(m.rooms, roomId)
+	}
 }
 
 type member struct {
 	playerId game.PlayerId
 	team     game.TeamId
-	client   Sender
+	client   *Client
 }
 
-type command struct {
+type roomCommand struct {
 	run   func(r *Room) error
 	reply chan error
 }
 
 type leave struct {
 	userId string
-	client Sender
+	client *Client
 }
 
 type Room struct {
@@ -38,7 +74,7 @@ type Room struct {
 	users   map[string]*member
 	started bool
 
-	commands   chan command
+	commands   chan roomCommand
 	unregister chan leave
 	stop       chan struct{}
 	stopOnce   sync.Once
@@ -58,7 +94,7 @@ func NewRoom(id string) *Room {
 		game:       game.NewBeloteGame(),
 		users:      make(map[string]*member),
 		started:    false,
-		commands:   make(chan command),
+		commands:   make(chan roomCommand),
 		unregister: make(chan leave),
 		stop:       make(chan struct{}),
 	}
@@ -92,7 +128,7 @@ func (r *Room) do(fn func(r *Room) error) error {
 
 	reply := make(chan error, 1)
 	select {
-	case r.commands <- command{run: fn, reply: reply}:
+	case r.commands <- roomCommand{run: fn, reply: reply}:
 	case <-r.stop:
 		return ErrRoomClosed
 	}
@@ -105,7 +141,7 @@ func (r *Room) do(fn func(r *Room) error) error {
 	}
 }
 
-func (r *Room) Join(userId string, client Sender) error {
+func (r *Room) Join(userId string, client *Client) error {
 	return r.do(func(r *Room) error {
 		if m, ok := r.users[userId]; ok {
 			m.client = client
@@ -130,7 +166,7 @@ func (r *Room) Join(userId string, client Sender) error {
 	})
 }
 
-func (r *Room) Leave(userId string, client Sender) {
+func (r *Room) Leave(userId string, client *Client) {
 	select {
 	case <-r.stop:
 		return
@@ -175,14 +211,14 @@ func (r *Room) StartGame() error {
 	})
 }
 
-func (r *Room) PlayTurn(userId string, cmd gamecmd.PlayableCmd) error {
+func (r *Room) PlayTurn(userId string, play func(playerId game.PlayerId, g *game.BeloteGame) error) error {
 	return r.do(func(r *Room) error {
 		m, ok := r.users[userId]
 		if !ok {
 			return ErrPlayerNotFound
 		}
 
-		return cmd.PlayTurnAs(m.playerId, &r.game)
+		return play(m.playerId, &r.game)
 	})
 }
 

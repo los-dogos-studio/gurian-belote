@@ -1,4 +1,4 @@
-package session
+package server
 
 import (
 	"errors"
@@ -15,7 +15,6 @@ type SessionManager struct {
 func NewSessionManager() *SessionManager {
 	return &SessionManager{
 		userSessionIds: make(map[string]string),
-		mu:             sync.Mutex{},
 	}
 }
 

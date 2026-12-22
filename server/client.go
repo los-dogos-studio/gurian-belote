@@ -1,13 +1,13 @@
-package client
+package server
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/los-dogos-studio/gurian-belote/server/internal/room"
 )
 
 const (
@@ -16,12 +16,10 @@ const (
 	pingPeriod     = (pongWait * 9) / 10
 	maxMessageSize = 4096
 	sendBufferSize = 16
-
-	CloseCodeConnectionReplaced = 4002
 )
 
-type RoomTracker interface {
-	SetUserRoom(userId string, c *Client, r *room.Room)
+type ErrorMessage struct {
+	Error string `json:"error"`
 }
 
 type Client struct {
@@ -32,17 +30,17 @@ type Client struct {
 	closeOnce   sync.Once
 	closeCode   int
 	closeReason string
-	roomManager *room.RoomManager
-	tracker     RoomTracker
-	room        *room.Room
+	roomManager *RoomManager
+	server      *Server
+	room        *Room
 }
 
 func NewClient(
 	userId string,
 	conn *websocket.Conn,
-	r *room.Room,
-	rm *room.RoomManager,
-	tracker RoomTracker,
+	r *Room,
+	rm *RoomManager,
+	s *Server,
 ) *Client {
 	return &Client{
 		UserId:      userId,
@@ -50,7 +48,7 @@ func NewClient(
 		send:        make(chan []byte, sendBufferSize),
 		done:        make(chan struct{}),
 		roomManager: rm,
-		tracker:     tracker,
+		server:      s,
 		room:        r,
 	}
 }
@@ -129,21 +127,14 @@ func (c *Client) readPump() {
 }
 
 func (c *Client) handleMessage(msg []byte) {
-	cmd, err := ParseCmd(msg)
-	if err != nil {
-		log.Printf("client %s: error parsing command: %v", c.UserId, err)
-		c.sendError("invalid command")
-		return
-	}
-
-	cmdContext := CmdContext{
-		client:      c,
-		roomManager: c.roomManager,
-	}
-
-	if err := cmd.HandleCommand(&cmdContext); err != nil {
+	if err := c.dispatchCommand(msg); err != nil {
+		var parseErr parseError
+		if errors.As(err, &parseErr) {
+			log.Printf("client %s: error parsing command: %v", c.UserId, parseErr.err)
+			c.sendError("invalid command")
+			return
+		}
 		c.sendError(err.Error())
-		return
 	}
 }
 

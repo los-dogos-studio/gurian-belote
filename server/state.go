@@ -1,12 +1,8 @@
-package room
+package server
 
 import (
-	"errors"
-
 	"github.com/los-dogos-studio/gurian-belote/game"
 )
-
-type GameState string
 
 type TrickDump struct {
 	PlayedCards    map[game.PlayerId]game.Card `json:"playedCards"`
@@ -14,39 +10,11 @@ type TrickDump struct {
 	Winner         *game.PlayerId              `json:"winner,omitempty"`
 }
 
-type HandDump interface {
-	GetState() game.HandState
-	GetStartingPlayer() game.PlayerId
-}
-
-type TableTrumpSelectionHandDump struct {
+type TrumpSelectionHandDump struct {
 	State           game.HandState         `json:"state"`
 	TableTrumpCard  game.Card              `json:"tableTrumpCard"`
 	SelectionStatus map[game.PlayerId]bool `json:"selectionStatus"`
 	StartingPlayer  game.PlayerId          `json:"startingPlayer"`
-}
-
-func (d *TableTrumpSelectionHandDump) GetState() game.HandState {
-	return d.State
-}
-
-func (d *TableTrumpSelectionHandDump) GetStartingPlayer() game.PlayerId {
-	return d.StartingPlayer
-}
-
-type FreeTrumpSelectionHandDump struct {
-	State           game.HandState         `json:"state"`
-	TableTrumpCard  game.Card              `json:"tableTrumpCard"`
-	SelectionStatus map[game.PlayerId]bool `json:"selectionStatus"`
-	StartingPlayer  game.PlayerId          `json:"startingPlayer"`
-}
-
-func (d *FreeTrumpSelectionHandDump) GetState() game.HandState {
-	return d.State
-}
-
-func (d *FreeTrumpSelectionHandDump) GetStartingPlayer() game.PlayerId {
-	return d.StartingPlayer
 }
 
 type DeclarationDump struct {
@@ -66,19 +34,11 @@ type InProgressHandDump struct {
 	DeclarationWinner  *game.TeamId                        `json:"declarationWinner,omitempty"`
 }
 
-func (d *InProgressHandDump) GetState() game.HandState {
-	return d.State
-}
-
-func (d *InProgressHandDump) GetStartingPlayer() game.PlayerId {
-	return d.Trick.StartingPlayer
-}
-
 type StateDump struct {
 	RoomId     string                   `json:"roomId"`
 	Players    map[game.PlayerId]string `json:"players"`
 	Teams      map[game.TeamId][]string `json:"teams"`
-	Hand       HandDump                 `json:"hand"`
+	Hand       any                      `json:"hand"`
 	HandNumber int                      `json:"handNumber"`
 	GameState  game.GameState           `json:"gameState"`
 	Scores     map[game.TeamId]int      `json:"scores"`
@@ -92,20 +52,16 @@ type UserStateDump struct {
 	UserCards []game.Card   `json:"userCards"`
 }
 
-var (
-	ErrUserNotInRoom = errors.New("user not in room")
-)
-
 func (r *Room) dumpState() StateDump {
 	return StateDump{
 		RoomId:     r.Id,
 		Players:    r.dumpPlayersMap(),
 		Teams:      r.dumpTeams(),
 		Hand:       r.dumpHand(),
-		HandNumber: r.dumpHandNumber(),
-		GameState:  r.dumpGameState(),
+		HandNumber: r.game.GetHandNumber(),
+		GameState:  r.game.GetState(),
 		Scores:     r.dumpScore(),
-		LastTrick:  r.dumpLastTrick(),
+		LastTrick:  dumpTrick(r.game.GetLastTrick()),
 	}
 }
 
@@ -115,19 +71,16 @@ func (r *Room) dumpUserState(userId string) (UserStateDump, error) {
 		return UserStateDump{}, ErrUserNotInRoom
 	}
 
-	state := r.dumpState()
-	userCards := r.dumpUserCards(userId)
-
 	return UserStateDump{
-		GameState: state,
+		GameState: r.dumpState(),
 		UserId:    userId,
 		PlayerId:  m.playerId,
-		UserCards: userCards,
+		UserCards: r.dumpUserCards(userId),
 	}, nil
 }
 
 func (r *Room) dumpUserCards(userId string) []game.Card {
-	user, ok := r.users[userId]
+	u, ok := r.users[userId]
 	if !ok {
 		return nil
 	}
@@ -137,7 +90,7 @@ func (r *Room) dumpUserCards(userId string) []game.Card {
 		return nil
 	}
 
-	cards := hand.GetPlayerCards(user.playerId)
+	cards := hand.GetPlayerCards(u.playerId)
 	result := make([]game.Card, 0, len(cards))
 	for card, exists := range cards {
 		if exists {
@@ -150,8 +103,8 @@ func (r *Room) dumpUserCards(userId string) []game.Card {
 
 func (r *Room) dumpPlayersMap() map[game.PlayerId]string {
 	players := make(map[game.PlayerId]string)
-	for id, user := range r.users {
-		players[user.playerId] = id
+	for id, u := range r.users {
+		players[u.playerId] = id
 	}
 	return players
 }
@@ -162,14 +115,13 @@ func (r *Room) dumpTeams() map[game.TeamId][]string {
 	}
 
 	teams := make(map[game.TeamId][]string)
-
-	for id, user := range r.users {
-		teams[user.team] = append(teams[user.team], id)
+	for id, u := range r.users {
+		teams[u.team] = append(teams[u.team], id)
 	}
 	return teams
 }
 
-func (r *Room) dumpHand() HandDump {
+func (r *Room) dumpHand() any {
 	hand := r.game.GetHand()
 	if hand == nil {
 		return nil
@@ -177,26 +129,18 @@ func (r *Room) dumpHand() HandDump {
 
 	switch hand.GetState() {
 	case game.TableTrumpSelection:
-		return dumpTableTrumpSelectionHand(hand)
+		return dumpTrumpSelectionHand(hand, hand.TableTrumpSelectionStatus)
 	case game.FreeTrumpSelection:
-		return dumpFreeTrumpSelectionHand(hand)
+		return dumpTrumpSelectionHand(hand, hand.FreeTrumpSelectionStatus)
 	case game.HandInProgress:
-		return dumpInProgressHand(hand)
+		if h := dumpInProgressHand(hand); h != nil {
+			return h
+		}
+		return nil
 	case game.HandFinished:
 		return nil
 	}
 	return nil
-}
-
-func (r *Room) dumpGameState() game.GameState {
-	return r.game.GetState()
-}
-
-func (r *Room) dumpHandState() game.HandState {
-	if r.game.GetHand() == nil {
-		return game.HandFinished
-	}
-	return r.game.GetHand().GetState()
 }
 
 func (r *Room) dumpScore() map[game.TeamId]int {
@@ -207,28 +151,11 @@ func (r *Room) dumpScore() map[game.TeamId]int {
 	return scores
 }
 
-func (r *Room) dumpLastTrick() *TrickDump {
-	return dumpTrick(r.game.GetLastTrick())
-}
-
-func (r *Room) dumpHandNumber() int {
-	return r.game.GetHandNumber()
-}
-
-func dumpTableTrumpSelectionHand(hand *game.Hand) *TableTrumpSelectionHandDump {
-	return &TableTrumpSelectionHandDump{
+func dumpTrumpSelectionHand(hand *game.Hand, selectionStatus map[game.PlayerId]bool) *TrumpSelectionHandDump {
+	return &TrumpSelectionHandDump{
 		State:           hand.GetState(),
 		TableTrumpCard:  hand.TableTrumpCard,
-		SelectionStatus: hand.TableTrumpSelectionStatus,
-		StartingPlayer:  hand.StartingPlayer,
-	}
-}
-
-func dumpFreeTrumpSelectionHand(hand *game.Hand) *FreeTrumpSelectionHandDump {
-	return &FreeTrumpSelectionHandDump{
-		State:           hand.GetState(),
-		TableTrumpCard:  hand.TableTrumpCard,
-		SelectionStatus: hand.FreeTrumpSelectionStatus,
+		SelectionStatus: selectionStatus,
 		StartingPlayer:  hand.StartingPlayer,
 	}
 }
