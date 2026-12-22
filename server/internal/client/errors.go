@@ -1,4 +1,4 @@
-package userconn
+package client
 
 import (
 	"errors"

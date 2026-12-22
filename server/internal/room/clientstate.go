@@ -96,7 +96,7 @@ var (
 	ErrUserNotInRoom = errors.New("user not in room")
 )
 
-func (r *Room) DumpState() StateDump {
+func (r *Room) dumpState() StateDump {
 	return StateDump{
 		RoomId:     r.Id,
 		Players:    r.dumpPlayersMap(),
@@ -109,30 +109,30 @@ func (r *Room) DumpState() StateDump {
 	}
 }
 
-func (r *Room) DumpUserState(userId string) (UserStateDump, error) {
-	_, ok := r.Users[userId]
+func (r *Room) dumpUserState(userId string) (UserStateDump, error) {
+	m, ok := r.users[userId]
 	if !ok {
 		return UserStateDump{}, ErrUserNotInRoom
 	}
 
-	state := r.DumpState()
+	state := r.dumpState()
 	userCards := r.dumpUserCards(userId)
 
 	return UserStateDump{
 		GameState: state,
 		UserId:    userId,
-		PlayerId:  r.Users[userId].playerId,
+		PlayerId:  m.playerId,
 		UserCards: userCards,
 	}, nil
 }
 
 func (r *Room) dumpUserCards(userId string) []game.Card {
-	user, ok := r.Users[userId]
+	user, ok := r.users[userId]
 	if !ok {
 		return nil
 	}
 
-	hand := r.Game.GetHand()
+	hand := r.game.GetHand()
 	if hand == nil {
 		return nil
 	}
@@ -150,27 +150,27 @@ func (r *Room) dumpUserCards(userId string) []game.Card {
 
 func (r *Room) dumpPlayersMap() map[game.PlayerId]string {
 	players := make(map[game.PlayerId]string)
-	for id, user := range r.Users {
+	for id, user := range r.users {
 		players[user.playerId] = id
 	}
 	return players
 }
 
 func (r *Room) dumpTeams() map[game.TeamId][]string {
-	if r.Users == nil {
+	if r.users == nil {
 		return nil
 	}
 
 	teams := make(map[game.TeamId][]string)
 
-	for id, user := range r.Users {
+	for id, user := range r.users {
 		teams[user.team] = append(teams[user.team], id)
 	}
 	return teams
 }
 
 func (r *Room) dumpHand() HandDump {
-	hand := r.Game.GetHand()
+	hand := r.game.GetHand()
 	if hand == nil {
 		return nil
 	}
@@ -189,30 +189,30 @@ func (r *Room) dumpHand() HandDump {
 }
 
 func (r *Room) dumpGameState() game.GameState {
-	return r.Game.GetState()
+	return r.game.GetState()
 }
 
 func (r *Room) dumpHandState() game.HandState {
-	if r.Game.GetHand() == nil {
+	if r.game.GetHand() == nil {
 		return game.HandFinished
 	}
-	return r.Game.GetHand().GetState()
+	return r.game.GetHand().GetState()
 }
 
 func (r *Room) dumpScore() map[game.TeamId]int {
 	scores := make(map[game.TeamId]int)
-	for team, score := range r.Game.GetScores() {
+	for team, score := range r.game.GetScores() {
 		scores[team] = score
 	}
 	return scores
 }
 
 func (r *Room) dumpLastTrick() *TrickDump {
-	return dumpTrick(r.Game.GetLastTrick())
+	return dumpTrick(r.game.GetLastTrick())
 }
 
 func (r *Room) dumpHandNumber() int {
-	return r.Game.GetHandNumber()
+	return r.game.GetHandNumber()
 }
 
 func dumpTableTrumpSelectionHand(hand *game.Hand) *TableTrumpSelectionHandDump {

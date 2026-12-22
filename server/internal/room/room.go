@@ -11,24 +11,37 @@ import (
 	"github.com/los-dogos-studio/gurian-belote/server/internal/room/gamecmd"
 )
 
-type Room struct {
-	Id    string
-	Game  game.BeloteGame
-	Users map[string]UserData
-
-	started bool
-
-	mu sync.Mutex
+type Sender interface {
+	Send(msg []byte)
 }
 
-type messageSender interface {
-	SendMessage(msg []byte) error
-}
-
-type UserData struct {
+type member struct {
 	playerId game.PlayerId
 	team     game.TeamId
-	conn     messageSender
+	client   Sender
+}
+
+type command struct {
+	run   func(r *Room) error
+	reply chan error
+}
+
+type leave struct {
+	userId string
+	client Sender
+}
+
+type Room struct {
+	Id string
+
+	game    game.BeloteGame
+	users   map[string]*member
+	started bool
+
+	commands   chan command
+	unregister chan leave
+	stop       chan struct{}
+	stopOnce   sync.Once
 }
 
 var (
@@ -36,124 +49,168 @@ var (
 	ErrPlayerNotFound     = errors.New("room: player not found")
 	ErrTeamsNotBalanced   = errors.New("room: teams are not balanced")
 	ErrGameAlreadyStarted = errors.New("room: game already started")
+	ErrRoomClosed         = errors.New("room: room is closed")
 )
 
 func NewRoom(id string) *Room {
 	return &Room{
-		Id:      id,
-		Game:    game.NewBeloteGame(),
-		Users:   make(map[string]UserData),
-		started: false,
-		mu:      sync.Mutex{},
+		Id:         id,
+		game:       game.NewBeloteGame(),
+		users:      make(map[string]*member),
+		started:    false,
+		commands:   make(chan command),
+		unregister: make(chan leave),
+		stop:       make(chan struct{}),
 	}
 }
 
-func (r *Room) Join(userId string, conn messageSender) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Room) run() {
+	for {
+		select {
+		case cmd := <-r.commands:
+			err := cmd.run(r)
+			if err == nil {
+				r.broadcast()
+			}
+			cmd.reply <- err
+		case l := <-r.unregister:
+			if m, ok := r.users[l.userId]; ok && m.client == l.client {
+				m.client = nil
+			}
+		case <-r.stop:
+			return
+		}
+	}
+}
 
-	if _, ok := r.Users[userId]; ok {
+func (r *Room) do(fn func(r *Room) error) error {
+	select {
+	case <-r.stop:
+		return ErrRoomClosed
+	default:
+	}
+
+	reply := make(chan error, 1)
+	select {
+	case r.commands <- command{run: fn, reply: reply}:
+	case <-r.stop:
+		return ErrRoomClosed
+	}
+
+	select {
+	case err := <-reply:
+		return err
+	case <-r.stop:
+		return ErrRoomClosed
+	}
+}
+
+func (r *Room) Join(userId string, client Sender) error {
+	return r.do(func(r *Room) error {
+		if m, ok := r.users[userId]; ok {
+			m.client = client
+			return nil
+		}
+
+		if r.started {
+			return ErrGameAlreadyStarted
+		}
+
+		if len(r.users) >= game.NUM_PLAYERS {
+			return ErrRoomFull
+		}
+
+		r.users[userId] = &member{
+			playerId: game.NoPlayerId,
+			team:     game.Team1,
+			client:   client,
+		}
+
 		return nil
+	})
+}
+
+func (r *Room) Leave(userId string, client Sender) {
+	select {
+	case <-r.stop:
+		return
+	default:
 	}
 
-	if r.started {
-		return ErrGameAlreadyStarted
+	select {
+	case r.unregister <- leave{userId: userId, client: client}:
+	case <-r.stop:
 	}
-
-	if len(r.Users) >= game.NUM_PLAYERS {
-		return ErrRoomFull
-	}
-
-	r.Users[userId] = UserData{
-		playerId: game.NoPlayerId,
-		team:     game.Team1,
-		conn:     conn,
-	}
-
-	return nil
 }
 
 func (r *Room) ChooseTeam(userId string, team game.TeamId) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	return r.do(func(r *Room) error {
+		m, ok := r.users[userId]
+		if !ok {
+			return ErrPlayerNotFound
+		}
 
-	if _, ok := r.Users[userId]; !ok {
-		return ErrPlayerNotFound
-	}
+		if r.started {
+			return ErrGameAlreadyStarted
+		}
 
-	if r.started {
-		return ErrGameAlreadyStarted
-	}
-
-	r.Users[userId] = UserData{
-		playerId: r.Users[userId].playerId,
-		team:     team,
-		conn:     r.Users[userId].conn,
-	}
-
-	return nil
-}
-
-func (r *Room) PlayTurn(userId string, gameCmd gamecmd.PlayableCmd) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	return gameCmd.PlayTurnAs(r.Users[userId].playerId, &r.Game)
+		m.team = team
+		return nil
+	})
 }
 
 func (r *Room) StartGame() error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	return r.do(func(r *Room) error {
+		if r.started {
+			return ErrGameAlreadyStarted
+		}
 
-	if r.started {
-		return ErrGameAlreadyStarted
-	}
+		if err := r.assignPlayerIds(); err != nil {
+			return err
+		}
 
-	err := r.assignPlayerIds()
-	if err != nil {
-		return err
-	}
-
-	r.Game.Start()
-	return nil
+		r.game.Start()
+		r.started = true
+		return nil
+	})
 }
 
-func (r *Room) UpdateUserConnection(userId string, conn messageSender) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Room) PlayTurn(userId string, cmd gamecmd.PlayableCmd) error {
+	return r.do(func(r *Room) error {
+		m, ok := r.users[userId]
+		if !ok {
+			return ErrPlayerNotFound
+		}
 
-	if _, ok := r.Users[userId]; !ok {
-		return ErrPlayerNotFound
-	}
-
-	r.Users[userId] = UserData{
-		playerId: r.Users[userId].playerId,
-		team:     r.Users[userId].team,
-		conn:     conn,
-	}
-
-	return nil
+		return cmd.PlayTurnAs(m.playerId, &r.game)
+	})
 }
 
-func (r *Room) BroadcastState() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *Room) Stop() {
+	r.stopOnce.Do(func() {
+		close(r.stop)
+	})
+}
 
-	for userId, user := range r.Users {
-		userState, err := r.DumpUserState(userId)
+func (r *Room) broadcast() {
+	for userId, m := range r.users {
+		if m.client == nil {
+			continue
+		}
+
+		userState, err := r.dumpUserState(userId)
 		if err != nil {
 			log.Println("Error dumping user state:", err)
 			continue
 		}
 
-		var userStateJson []byte
-		userStateJson, err = json.Marshal(userState)
+		userStateJson, err := json.Marshal(userState)
 		if err != nil {
 			log.Println("Error marshalling user state to JSON:", err)
 			continue
 		}
 
-		go user.conn.SendMessage(userStateJson)
+		m.client.Send(userStateJson)
 	}
 }
 
@@ -164,25 +221,24 @@ func (r *Room) assignPlayerIds() error {
 
 	used := make(map[game.PlayerId]bool)
 
-	for user, userData := range r.Users {
-		if userData.team == game.Team1 {
+	for _, m := range r.users {
+		if m.team == game.Team1 {
 			if used[game.Player3] || (!used[game.Player1] && (rand.IntN(2) == 0)) {
-				userData.playerId = game.Player1
+				m.playerId = game.Player1
 				used[game.Player1] = true
 			} else {
-				userData.playerId = game.Player3
+				m.playerId = game.Player3
 				used[game.Player3] = true
 			}
 		} else {
 			if used[game.Player4] || (!used[game.Player2] && rand.IntN(2) == 0) {
-				userData.playerId = game.Player2
+				m.playerId = game.Player2
 				used[game.Player2] = true
 			} else {
-				userData.playerId = game.Player4
+				m.playerId = game.Player4
 				used[game.Player4] = true
 			}
 		}
-		r.Users[user] = userData
 	}
 
 	return nil
@@ -190,8 +246,8 @@ func (r *Room) assignPlayerIds() error {
 
 func (r *Room) checkBalance() error {
 	team1Count, team2Count := 0, 0
-	for _, userData := range r.Users {
-		if userData.team == game.Team1 {
+	for _, m := range r.users {
+		if m.team == game.Team1 {
 			team1Count++
 		} else {
 			team2Count++

@@ -24,6 +24,7 @@ func (m *RoomManager) CreateRoom() *Room {
 	defer m.mu.Unlock()
 	roomId := m.idGen.getNextRoomId()
 	room := NewRoom(strconv.Itoa(roomId))
+	go room.run()
 	m.rooms[room.Id] = room
 	return room
 }
@@ -38,7 +39,10 @@ func (m *RoomManager) GetRoom(roomId string) (*Room, bool) {
 func (m *RoomManager) DeleteRoom(roomId string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	delete(m.rooms, roomId)
+	if room, exists := m.rooms[roomId]; exists {
+		room.Stop()
+		delete(m.rooms, roomId)
+	}
 }
 
 type RoomIdGenerator struct {

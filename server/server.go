@@ -53,7 +53,6 @@ func (s *Server) handleWs(w http.ResponseWriter, r *http.Request) {
 	ws, err := s.upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println("Failed to upgrade to websocket:", err)
-		http.Error(w, "Failed to upgrade to websocket", http.StatusInternalServerError)
 		return
 	}
 
@@ -62,12 +61,17 @@ func (s *Server) handleWs(w http.ResponseWriter, r *http.Request) {
 	sessionId, err := s.authenticateUser(userIdParam, sessionIdParam)
 	if err == session.ErrNotAuthenticated {
 		wsmsg := websocket.FormatCloseMessage(WsCloseCodeInvalidSession, "User not authenticated")
-		ws.WriteControl(websocket.CloseMessage, wsmsg, time.Now().Add(time.Second))
-		ws.Close()
+		_ = ws.WriteControl(websocket.CloseMessage, wsmsg, time.Now().Add(time.Second))
+		_ = ws.Close()
+		return
+	}
+	if err != nil {
+		log.Println("Failed to authenticate user:", err)
+		_ = ws.Close()
 		return
 	}
 
-	go s.app.HandleUserConnection(userIdParam, sessionId, ws)
+	s.app.HandleUserConnection(userIdParam, sessionId, ws)
 }
 
 func (s *Server) authenticateUser(userId string, sessionId string) (string, error) {

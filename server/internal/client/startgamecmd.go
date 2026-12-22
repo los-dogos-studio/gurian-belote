@@ -1,4 +1,4 @@
-package userconn
+package client
 
 type StartGameCmd struct{}
 
@@ -7,11 +7,11 @@ func NewStartGameCmd(msg []byte) (Cmd, error) {
 }
 
 func (c *StartGameCmd) HandleCommand(context *CmdContext) error {
-	user := context.user
+	client := context.client
 
-	if user.Room == nil {
+	if client.room == nil {
 		return ErrUserNotInRoom
 	}
 
-	return user.Room.StartGame()
+	return client.room.StartGame()
 }

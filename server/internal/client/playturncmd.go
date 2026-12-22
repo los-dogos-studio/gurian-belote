@@ -1,4 +1,4 @@
-package userconn
+package client
 
 import (
 	"encoding/json"
@@ -25,16 +25,16 @@ func NewPlayTurnCmd(msg []byte) (Cmd, error) {
 }
 
 func (c *PlayTurnCmd) HandleCommand(context *CmdContext) error {
-	user := context.user
+	client := context.client
 
 	roomCmd, err := gamecmd.NewGameCmdFromJson(c.Move)
 	if err != nil {
 		return err
 	}
 
-	if user.Room == nil {
+	if client.room == nil {
 		return ErrUserNotInRoom
 	}
 
-	return user.Room.PlayTurn(user.UserId, roomCmd)
+	return client.room.PlayTurn(client.UserId, roomCmd)
 }

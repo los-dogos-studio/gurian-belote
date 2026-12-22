@@ -1,4 +1,4 @@
-package userconn
+package client
 
 import (
 	"encoding/json"
@@ -20,10 +20,10 @@ func NewJoinRoomCmd(msg []byte) (Cmd, error) {
 }
 
 func (c *JoinRoomCmd) HandleCommand(context *CmdContext) error {
-	user := context.user
+	client := context.client
 	roomManager := context.roomManager
 
-	if user.Room != nil {
+	if client.room != nil {
 		return ErrUserAlreadyInRoom
 	}
 
@@ -32,11 +32,14 @@ func (c *JoinRoomCmd) HandleCommand(context *CmdContext) error {
 		return ErrRoomNotFound
 	}
 
-	err := userRoom.Join(user.UserId, user)
+	err := userRoom.Join(client.UserId, client)
 	if err != nil {
 		return err
 	}
 
-	user.Room = userRoom
+	client.room = userRoom
+	if client.tracker != nil {
+		client.tracker.SetUserRoom(client.UserId, client, userRoom)
+	}
 	return nil
 }

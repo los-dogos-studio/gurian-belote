@@ -1,4 +1,4 @@
-package userconn
+package client
 
 import (
 	"encoding/json"
@@ -22,15 +22,15 @@ func NewChooseTeamCmd(msg []byte) (Cmd, error) {
 }
 
 func (c *ChooseTeamCmd) HandleCommand(context *CmdContext) error {
-	user := context.user
+	client := context.client
 
 	if c.TeamId != game.Team1 && c.TeamId != game.Team2 {
 		return ErrInvalidTeamId
 	}
 
-	if user.Room == nil {
+	if client.room == nil {
 		return ErrUserNotInRoom
 	}
 
-	return user.Room.ChooseTeam(user.UserId, c.TeamId)
+	return client.room.ChooseTeam(client.UserId, c.TeamId)
 }
