@@ -15,10 +15,13 @@ import type { SessionManager } from './session-manager'
 
 enum CloseEventCodes {
 	InvalidSession = 4001,
+	ConnectionReplaced = 4002,
 }
 
 export class GameClient {
 	private ws: WebSocket | null = null
+	private restoringPromise: Promise<void> | null = null
+	private reconnectTimer: ReturnType<typeof setTimeout> | null = null
 	private sessionManager: SessionManager
 	private wsUrl: string
 	private listeners: ((state: State | null) => void)[] = []
@@ -32,16 +35,30 @@ export class GameClient {
 		if (this.ws && this.ws.readyState !== WebSocket.CLOSED) {
 			return
 		}
-
-		const session = await this.sessionManager.getSession()
-		if (!session) {
-			this.fireStateUpdate(null)
-			return
+		if (this.restoringPromise) {
+			return this.restoringPromise
 		}
-		await this.connect(session.userId)
+
+		this.restoringPromise = (async () => {
+			const session = await this.sessionManager.getSession()
+			if (!session) {
+				this.fireStateUpdate(null)
+				return
+			}
+			await this.connect(session.userId)
+		})().finally(() => {
+			this.restoringPromise = null
+		})
+
+		return this.restoringPromise
 	}
 
 	public async connect(userId: string): Promise<void> {
+		if (this.reconnectTimer !== null) {
+			clearTimeout(this.reconnectTimer)
+			this.reconnectTimer = null
+		}
+
 		let session = await this.sessionManager.getSession()
 		if (session && session.userId !== userId) {
 			await this.sessionManager.clearSession()
@@ -52,21 +69,31 @@ export class GameClient {
 			`${this.wsUrl}?userId=${encodeURIComponent(userId)}` +
 			(session ? `&sessionId=${encodeURIComponent(session.id)}` : '')
 
-		return new Promise((resolve, reject) => {
-			this.ws = new WebSocket(url)
+		if (this.ws && this.ws.readyState !== WebSocket.CLOSED) {
+			const prev = this.ws
+			this.ws = null
+			prev.close()
+		}
 
-			this.ws.onopen = () => {
+		return new Promise((resolve, reject) => {
+			const ws = new WebSocket(url)
+			this.ws = ws
+
+			ws.onopen = () => {
 				console.log('WebSocket connection established')
 				resolve()
 			}
 
-			this.ws.onerror = (err) => {
+			ws.onerror = (err) => {
 				console.error('WebSocket error:', err)
 				reject(err)
 			}
 
-			this.ws.onclose = (event) => {
+			ws.onclose = (event) => {
 				console.log('WebSocket closed: ', event.code, event.reason)
+				if (this.ws !== ws) {
+					return
+				}
 				this.ws = null
 
 				if (event.code === CloseEventCodes.InvalidSession) {
@@ -76,13 +103,24 @@ export class GameClient {
 					return
 				}
 
+				if (event.code === CloseEventCodes.ConnectionReplaced) {
+					console.warn(
+						'Connection replaced by a newer session; not reconnecting'
+					)
+					return
+				}
+
 				console.log('Connection lost')
-				setTimeout(() => {
+				this.reconnectTimer = setTimeout(() => {
+					this.reconnectTimer = null
 					void this.restoreConnection()
 				}, 2000)
 			}
 
-			this.ws.onmessage = (event) => {
+			ws.onmessage = (event) => {
+				if (this.ws !== ws) {
+					return
+				}
 				if (!event.data) {
 					console.warn('Received empty message from WebSocket')
 					return
@@ -103,12 +141,17 @@ export class GameClient {
 	}
 
 	public disconnect() {
+		if (this.reconnectTimer !== null) {
+			clearTimeout(this.reconnectTimer)
+			this.reconnectTimer = null
+		}
 		void this.sessionManager.clearSession()
-		if (this.ws) {
-			this.ws.close()
+		const ws = this.ws
+		this.ws = null
+		if (ws) {
+			ws.close()
 		}
 		this.fireStateUpdate(null)
-		this.ws = null
 	}
 
 	public joinRoom(roomId: string): void {
