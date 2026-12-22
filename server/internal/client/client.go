@@ -16,6 +16,8 @@ const (
 	pingPeriod     = (pongWait * 9) / 10
 	maxMessageSize = 4096
 	sendBufferSize = 16
+
+	CloseCodeConnectionReplaced = 4002
 )
 
 type RoomTracker interface {
@@ -28,6 +30,8 @@ type Client struct {
 	send        chan []byte
 	done        chan struct{}
 	closeOnce   sync.Once
+	closeCode   int
+	closeReason string
 	roomManager *room.RoomManager
 	tracker     RoomTracker
 	room        *room.Room
@@ -67,7 +71,13 @@ func (c *Client) Send(msg []byte) {
 }
 
 func (c *Client) Close() {
+	c.CloseWithCode(websocket.CloseNormalClosure, "")
+}
+
+func (c *Client) CloseWithCode(code int, reason string) {
 	c.closeOnce.Do(func() {
+		c.closeCode = code
+		c.closeReason = reason
 		close(c.done)
 	})
 }
@@ -75,6 +85,7 @@ func (c *Client) Close() {
 func (c *Client) abort() {
 	c.closeOnce.Do(func() {
 		log.Printf("client %s: send buffer full, closing connection", c.UserId)
+		c.closeCode = websocket.CloseNormalClosure
 		close(c.done)
 		if c.conn != nil {
 			_ = c.conn.Close()
@@ -154,9 +165,13 @@ func (c *Client) writePump() {
 	}()
 
 	writeClose := func() {
+		code := c.closeCode
+		if code == 0 {
+			code = websocket.CloseNormalClosure
+		}
 		_ = c.conn.WriteControl(
 			websocket.CloseMessage,
-			websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""),
+			websocket.FormatCloseMessage(code, c.closeReason),
 			time.Now().Add(writeWait),
 		)
 	}

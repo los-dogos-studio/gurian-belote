@@ -7,6 +7,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/los-dogos-studio/gurian-belote/server/internal/app"
+	"github.com/los-dogos-studio/gurian-belote/server/internal/client"
 	"github.com/los-dogos-studio/gurian-belote/server/internal/session"
 )
 
@@ -17,7 +18,8 @@ type Server struct {
 }
 
 const (
-	WsCloseCodeInvalidSession = 4001
+	WsCloseCodeInvalidSession     = 4001
+	WsCloseCodeConnectionReplaced = client.CloseCodeConnectionReplaced
 )
 
 func checkOrigin(r *http.Request) bool {

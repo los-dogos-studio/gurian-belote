@@ -51,7 +51,7 @@ func (app *App) HandleUserConnection(
 
 	app.mu.Lock()
 	if user.client != nil {
-		user.client.Close()
+		user.client.CloseWithCode(client.CloseCodeConnectionReplaced, "connection replaced")
 	}
 	userRoom := user.room
 	c := client.NewClient(userId, ws, userRoom, &app.roomManager, app)
